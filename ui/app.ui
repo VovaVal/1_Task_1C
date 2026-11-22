@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>804</width>
-    <height>732</height>
+    <width>871</width>
+    <height>832</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -211,6 +211,30 @@
                      </widget>
                     </item>
                     <item>
+                     <widget class="QPushButton" name="btn_copy_aim">
+                      <property name="font">
+                       <font>
+                        <pointsize>10</pointsize>
+                       </font>
+                      </property>
+                      <property name="text">
+                       <string>Копировать цель</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QPushButton" name="btn_edit_aim">
+                      <property name="font">
+                       <font>
+                        <pointsize>10</pointsize>
+                       </font>
+                      </property>
+                      <property name="text">
+                       <string>Редактировать</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
                      <widget class="QPushButton" name="btn_cancel_aim">
                       <property name="font">
                        <font>
@@ -219,6 +243,18 @@
                       </property>
                       <property name="text">
                        <string>Отменить цель</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QPushButton" name="btn_delete_aim">
+                      <property name="font">
+                       <font>
+                        <pointsize>10</pointsize>
+                       </font>
+                      </property>
+                      <property name="text">
+                       <string>Удалить</string>
                       </property>
                      </widget>
                     </item>
@@ -263,7 +299,19 @@
                      </spacer>
                     </item>
                     <item>
-                     <widget class="QPushButton" name="btn_edit_aim">
+                     <widget class="QPushButton" name="btn_copy_aim_aim">
+                      <property name="font">
+                       <font>
+                        <pointsize>10</pointsize>
+                       </font>
+                      </property>
+                      <property name="text">
+                       <string>Копировать</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QPushButton" name="btn_edit_aim_aim">
                       <property name="minimumSize">
                        <size>
                         <width>0</width>
@@ -289,6 +337,18 @@
                       </property>
                       <property name="text">
                        <string>Отменить</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QPushButton" name="btn_delete_aim_aim">
+                      <property name="font">
+                       <font>
+                        <pointsize>10</pointsize>
+                       </font>
+                      </property>
+                      <property name="text">
+                       <string>Удалить</string>
                       </property>
                      </widget>
                     </item>
@@ -400,6 +460,18 @@
                    </widget>
                   </item>
                   <item>
+                   <widget class="QPushButton" name="btn_copy_task">
+                    <property name="font">
+                     <font>
+                      <pointsize>10</pointsize>
+                     </font>
+                    </property>
+                    <property name="text">
+                     <string>Копировать</string>
+                    </property>
+                   </widget>
+                  </item>
+                  <item>
                    <widget class="QPushButton" name="btn_edit_task">
                     <property name="font">
                      <font>
@@ -497,7 +569,7 @@
     <rect>
      <x>0</x>
      <y>0</y>
-     <width>804</width>
+     <width>871</width>
      <height>26</height>
     </rect>
    </property>
