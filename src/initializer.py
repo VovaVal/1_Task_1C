@@ -21,3 +21,5 @@ class Initializer:
 
         self.aims_tab.goals_changed.connect(self.main_tab.refresh)
         self.aims_tab.goals_changed.connect(self.statistics_tab.refresh)
+
+        self.ui.tabWidget.setCurrentIndex(0)  # переключить на главную вкладку
