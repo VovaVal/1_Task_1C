@@ -1,0 +1,89 @@
+import os
+import sqlite3
+import sys
+from pathlib import Path
+from datetime import datetime
+
+
+class Database:
+    def __init__(self, db_path=None):
+        if db_path is None:
+            app_data_dir = get_app_data_dir()
+            app_data_dir.mkdir(parents=True, exist_ok=True)
+            db_path = app_data_dir / 'data.db'
+
+        self.db_path = db_path
+
+        self.init_db()
+
+    def init_db(self):
+        self.db_path.parent.mkdir(parents=True, exist_ok=True)
+
+        with sqlite3.connect(self.db_path) as conn:
+            conn.execute("PRAGMA foreign_keys = ON")
+
+            SCHEMA = '''PRAGMA foreign_keys = ON;
+
+
+CREATE TABLE IF NOT EXISTS aim (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    name          TEXT    NOT NULL,
+    description   TEXT,
+    phrase        TEXT,
+    date_to       TIMESTAMP    NOT NULL,
+    status        TEXT    NOT NULL DEFAULT 'Активна',
+    created_at    TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    updated_at    TIMESTAMP    DEFAULT CURRENT_TIMESTAMP
+);
+
+
+CREATE TABLE IF NOT EXISTS task (
+    id                    INTEGER PRIMARY KEY AUTOINCREMENT,
+    aim_id                INTEGER NOT NULL,
+    name                  TEXT    NOT NULL,
+    description           TEXT,
+    date_to               TIMESTAMP    NOT NULL,
+    is_done               INTEGER NOT NULL DEFAULT 0,
+    reminder_before_hours INTEGER,
+    created_at            TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    updated_at            TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (aim_id) REFERENCES aim(id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE IF NOT EXISTS reminder (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id   INTEGER NOT NULL,
+    sent_at   TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (task_id) REFERENCES task(id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE IF NOT EXISTS settings (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+);
+
+
+INSERT OR IGNORE INTO settings (key, value) VALUES ('default_reminder_hours', '24');
+INSERT OR IGNORE INTO settings (key, value) VALUES ('soon_days', '7');
+INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
+
+            conn.executescript(SCHEMA)
+            conn.commit()
+
+
+def get_app_data_dir():
+    """Возвращает путь к директории для хранения данных приложения."""
+    if sys.platform == "win32":
+        return Path(os.getenv("APPDATA")) / "PlannerCodeOfFuture"
+    elif sys.platform == "darwin":  # macOS
+        return Path.home() / "Library" / "Application Support" / "PlannerCodeOfFuture"
+    else:  # Linux
+        return Path.home() / ".local" / "share" / "PlannerCodeOfFuture"
+
+
+def get_resource_path(relative_path):
+    if hasattr(sys, "_MEIPASS"):
+        return Path(sys._MEIPASS) / relative_path
+    return Path(__file__).parent / relative_path
