@@ -72,6 +72,24 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             conn.executescript(SCHEMA)
             conn.commit()
 
+    def aim_exists(self, name: str):
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.cursor()
+            row = cur.execute("SELECT id FROM aim WHERE LOWER(TRIM(name)) = ?", (name,)).fetchone()
+
+        return row is not None
+
+    def add_aim(self, name: str, date_to, description='', phrase='', status='Активна'):
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.cursor()
+            cur.execute(
+                """INSERT INTO aim (name, description, phrase, date_to, status)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (name, description, phrase, date_to, status)
+            )
+            conn.commit()
+            return cur.lastrowid
+
 
 def get_app_data_dir():
     """Возвращает путь к директории для хранения данных приложения."""
