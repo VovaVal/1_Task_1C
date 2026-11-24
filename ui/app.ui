@@ -223,18 +223,6 @@
                      </widget>
                     </item>
                     <item>
-                     <widget class="QPushButton" name="btn_edit_aim">
-                      <property name="font">
-                       <font>
-                        <pointsize>10</pointsize>
-                       </font>
-                      </property>
-                      <property name="text">
-                       <string>Редактировать</string>
-                      </property>
-                     </widget>
-                    </item>
-                    <item>
                      <widget class="QPushButton" name="btn_cancel_aim">
                       <property name="font">
                        <font>

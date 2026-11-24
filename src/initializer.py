@@ -15,9 +15,9 @@ class Initializer:
         self.ui = Ui_MainWindow()
         self.ui.setupUi(self.window)
 
-        self.main_tab = MainWindow(self.window, self.db)
-        self.aims_tab = AimWindow(self.window, self.db)
-        self.statistics_tab = StatisticsWindow(self.window, self.db)
+        self.main_tab = MainWindow(self.window, self.db, self.ui)
+        self.aims_tab = AimWindow(self.window, self.db, self.ui)
+        self.statistics_tab = StatisticsWindow(self.window, self.db, self.ui)
 
         self.aims_tab.goals_changed.connect(self.main_tab.refresh)
         self.aims_tab.goals_changed.connect(self.statistics_tab.refresh)
