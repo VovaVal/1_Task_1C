@@ -84,6 +84,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
         return text.casefold()
 
     def aim_exists(self, name: str, exclude_id: int=None):
+        '''проверка существует ли цель'''
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
             if exclude_id is None:
@@ -96,6 +97,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
         return row is not None
 
     def add_aim(self, name: str, date_to, description='', phrase='', status='Активна'):
+        '''добавление цели'''
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
             cur.execute(
@@ -107,6 +109,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             return cur.lastrowid
 
     def edit_aim(self, aim_id: int, name: str, date_to, description: str='', phrase: str='', status: str='Активна'):
+        '''редактирование цели'''
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
             cur.execute('''UPDATE aim SET name = ?, description = ?, phrase = ?, date_to = ?, status = ?,
@@ -117,6 +120,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
 
     def get_aims_list(self, status='Активна', sort_by='алфавит', search_text=''):
+        '''получить список целей; только id и название'''
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
 
@@ -149,6 +153,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             return [(aim_id, aim_name) for aim_id, aim_name in aims if search_text.lower() in aim_name.lower()]
 
     def get_aim_data(self, aim_id: int):
+        '''получить все данные о конкретной цели по id'''
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
             try:
@@ -160,9 +165,21 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
                 print(e)
                 return None
 
+    def add_task(self, aim_id: int, name: str, description: str, date_to, is_done: bool):
+        '''добавляет новое задание'''
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.cursor()
+            cur.execute(
+                """INSERT INTO task (aim_id, name, description, date_to, is_done)
+                   VALUES (?, ?, ?, ?, ?)""",
+                (aim_id, name, description, date_to, is_done)
+            )
+            conn.commit()
+            return cur.lastrowid
+
 
 def get_app_data_dir():
-    """Возвращает путь к директории для хранения данных приложения."""
+    '''возвращает путь к директории для хранения данных приложения'''
     if sys.platform == "win32":
         return Path(os.getenv("APPDATA")) / "PlannerCodeOfFuture"
     elif sys.platform == "darwin":  # macOS

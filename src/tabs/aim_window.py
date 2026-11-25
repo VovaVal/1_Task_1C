@@ -208,7 +208,26 @@ class AimWindow(QObject):
             self.goals_changed.emit()
 
     def btn_add_task_clicked(self):
-        ...
+        dialog = AddTaskDialog(self.window)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            name, description, deadline = dialog.get_data()
+
+            # if self.db.aim_exists(name):
+            #     reply = QMessageBox.question(
+            #         self.window, "Похожая задача",
+            #         f"Цель с названием <{name}> уже существует.\n Всё равно создать?",
+            #         QMessageBox.Yes | QMessageBox.No,
+            #         QMessageBox.No
+            #     )
+            #     if reply != QMessageBox.Yes:
+            #         return
+
+            self.db.add_task(self.current_aim_id, name, description, deadline, False)
+
+            data = self.db.get_aim_data(self.current_aim_id)
+            self.update_aim_window_task(data)
+
+            self.goals_changed.emit()
 
 
 class AddAimDialog(QDialog):
@@ -313,7 +332,7 @@ class EditAimDialog(QDialog):
 
 
 class AddTaskDialog(QDialog):
-    def __init__(self, name: str, description: str, phrase: str, date_to, parent=None):
+    def __init__(self, parent=None):
         super().__init__(parent)
 
         self.setWindowTitle('Добавить задачу')
@@ -322,11 +341,11 @@ class AddTaskDialog(QDialog):
         layout = QVBoxLayout()
 
         layout.addWidget(QLabel('Название: '))
-        self.name_edit = QLineEdit(name)
+        self.name_edit = QLineEdit()
         layout.addWidget(self.name_edit)
 
         layout.addWidget(QLabel('Описание задачи: '))
-        self.description_edit = QLineEdit(description)
+        self.description_edit = QLineEdit()
         layout.addWidget(self.description_edit)
 
         self.label = QLabel('До какого числа и времени задача должна быть выполнена: ')
