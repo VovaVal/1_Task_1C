@@ -50,6 +50,7 @@ class AimWindow(QObject):
         self.label_aim = aim_tab.findChild(QLabel, 'label_aim')
         self.label_description = aim_tab.findChild(QLabel, 'label_description')
         self.label_phrase = aim_tab.findChild(QLabel, 'label_phrase')
+        self.label_date_to = aim_tab.findChild(QLabel, 'label_date_to')
 
         self.btn_back_aim = aim_tab.findChild(QPushButton, 'btn_back_aim')
         self.btn_back_aim.clicked.connect(self.btn_back_aim_clicked)
@@ -163,6 +164,7 @@ class AimWindow(QObject):
         self.label_aim.setText(aim_name)
         self.label_description.setText(aim_description)
         self.label_phrase.setText(aim_phrase)
+        self.label_date_to.setText(date_to)
 
         self.aim_stacked.setCurrentIndex(1)
 
