@@ -44,7 +44,6 @@ CREATE TABLE IF NOT EXISTS task (
     description           TEXT,
     date_to               TIMESTAMP    NOT NULL,
     is_done               INTEGER NOT NULL DEFAULT 0,
-    reminder_before_hours INTEGER,
     created_at            TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
     updated_at            TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (aim_id) REFERENCES aim(id) ON DELETE CASCADE
@@ -55,6 +54,14 @@ CREATE TABLE IF NOT EXISTS reminder (
     id        INTEGER PRIMARY KEY AUTOINCREMENT,
     task_id   INTEGER NOT NULL,
     sent_at   TIMESTAMP    DEFAULT CURRENT_TIMESTAMP,
+    FOREIGN KEY (task_id) REFERENCES task(id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE IF NOT EXISTS task_reminders (
+    id        INTEGER PRIMARY KEY AUTOINCREMENT,
+    task_id   INTEGER NOT NULL,
+    before_minutes INTEGER NOT NULL,
     FOREIGN KEY (task_id) REFERENCES task(id) ON DELETE CASCADE
 );
 

@@ -61,6 +61,12 @@ class AimWindow(QObject):
         self.btn_cancel_aim_aim = aim_tab.findChild(QPushButton, 'btn_cancel_aim_aim')
         self.btn_delete_aim_aim = aim_tab.findChild(QPushButton, 'btn_delete_aim_aim')
 
+        self.btn_add_task = aim_tab.findChild(QPushButton, 'btn_add_task')
+        self.btn_add_task.clicked.connect(self.btn_add_task_clicked)
+        self.btn_copy_task = aim_tab.findChild(QPushButton, 'btn_copy_task')
+        self.btn_edit_task = aim_tab.findChild(QPushButton, 'btn_edit_task')
+        self.btn_delete_task = aim_tab.findChild(QPushButton, 'btn_delete_task')
+
         self.load_aims()    # загружаем список целей на страницу
 
     def add_aim(self):
@@ -201,6 +207,9 @@ class AimWindow(QObject):
 
             self.goals_changed.emit()
 
+    def btn_add_task_clicked(self):
+        ...
+
 
 class AddAimDialog(QDialog):
     def __init__(self, parent=None):
@@ -301,3 +310,51 @@ class EditAimDialog(QDialog):
     def get_data(self):
         return (self.name_edit.text().strip(), self.description_edit.text().strip(),
                 self.phrase_edit.text().strip(), self.date_time_edit.text().strip())
+
+
+class AddTaskDialog(QDialog):
+    def __init__(self, name: str, description: str, phrase: str, date_to, parent=None):
+        super().__init__(parent)
+
+        self.setWindowTitle('Добавить задачу')
+        self.setFixedSize(300, 300)
+
+        layout = QVBoxLayout()
+
+        layout.addWidget(QLabel('Название: '))
+        self.name_edit = QLineEdit(name)
+        layout.addWidget(self.name_edit)
+
+        layout.addWidget(QLabel('Описание задачи: '))
+        self.description_edit = QLineEdit(description)
+        layout.addWidget(self.description_edit)
+
+        self.label = QLabel('До какого числа и времени задача должна быть выполнена: ')
+        self.label.setWordWrap(True)
+        layout.addWidget(self.label)
+
+        self.date_time_edit = QDateTimeEdit()
+        self.date_time_edit.setCalendarPopup(True)
+        self.date_time_edit.setDateTime(QDateTime.currentDateTime())
+        self.date_time_edit.setDisplayFormat("dd.MM.yyyy HH:mm")
+        layout.addWidget(self.date_time_edit)
+
+        btn_box = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        btn_box.accepted.connect(self.accept)
+        btn_box.rejected.connect(self.reject)
+        layout.addWidget(btn_box)
+
+        self.setLayout(layout)
+
+    def accept(self):
+        if not self.name_edit.text().strip():
+            QMessageBox.warning(self, "Ошибка", "Введите название задачи.")
+            return
+
+        super().accept()
+
+    def get_data(self):
+        return (self.name_edit.text().strip(), self.description_edit.text().strip(),
+                self.date_time_edit.text().strip())
