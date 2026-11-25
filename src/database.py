@@ -76,10 +76,15 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
     def sort_russian(text):
         return text.casefold()
 
-    def aim_exists(self, name: str):
+    def aim_exists(self, name: str, exclude_id: int=None):
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
-            row = cur.execute("SELECT id FROM aim WHERE LOWER(TRIM(name)) = ?", (name,)).fetchone()
+            if exclude_id is None:
+                row = cur.execute("SELECT id FROM aim WHERE LOWER(TRIM(name)) = ?", (name,)).fetchone()
+
+            else:
+                row = cur.execute("SELECT id FROM aim WHERE LOWER(TRIM(name)) = ? AND id != ?",
+                                  (name, exclude_id,)).fetchone()
 
         return row is not None
 
@@ -93,6 +98,16 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             )
             conn.commit()
             return cur.lastrowid
+
+    def edit_aim(self, aim_id: int, name: str, date_to, description: str='', phrase: str='', status: str='Активна'):
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.cursor()
+            cur.execute('''UPDATE aim SET name = ?, description = ?, phrase = ?, date_to = ?, status = ?,
+             updated_at = CURRENT_TIMESTAMP WHERE id = ?''',
+                        (name, description, phrase, date_to, status, aim_id,))
+
+            conn.commit()
+
 
     def get_aims_list(self, status='Активна', sort_by='алфавит', search_text=''):
         with sqlite3.connect(self.db_path) as conn:

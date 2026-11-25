@@ -18,6 +18,8 @@ class AimWindow(QObject):
     def setup_aim_tab(self):
         aim_tab = self.ui.aims_tab
 
+        self.current_aim_id = None
+
         self.aim_stacked = aim_tab.findChild(QStackedWidget, 'stackedWidget_aims')
         self.aim_list_page = self.aim_stacked.findChild(QWidget, 'page_1')    # первая страница в табе со списком целей
         self.aim_info_page = self.aim_stacked.findChild(QWidget, 'page_2')    # вторая страница с инфо и задачами
@@ -52,6 +54,12 @@ class AimWindow(QObject):
         self.btn_back_aim = aim_tab.findChild(QPushButton, 'btn_back_aim')
         self.btn_back_aim.clicked.connect(self.btn_back_aim_clicked)
 
+        self.btn_copy_aim_aim = aim_tab.findChild(QPushButton, 'btn_copy_aim_aim')
+        self.btn_edit_aim_aim = aim_tab.findChild(QPushButton, 'btn_edit_aim_aim')
+        self.btn_edit_aim_aim.clicked.connect(self.btn_edit_aim_aim_clicked)
+        self.btn_cancel_aim_aim = aim_tab.findChild(QPushButton, 'btn_cancel_aim_aim')
+        self.btn_delete_aim_aim = aim_tab.findChild(QPushButton, 'btn_delete_aim_aim')
+
         self.load_aims()    # загружаем список целей на страницу
 
     def add_aim(self):
@@ -71,7 +79,7 @@ class AimWindow(QObject):
 
             self.db.add_aim(name, deadline)
 
-            self.refresh()
+            self.load_aims()
             self.goals_changed.emit()
 
     def copy_aim(self):
@@ -81,9 +89,6 @@ class AimWindow(QObject):
         ...
 
     def delete_aim(self):
-        ...
-
-    def refresh(self):
         ...
 
     def load_aims(self):
@@ -139,16 +144,60 @@ class AimWindow(QObject):
             QMessageBox.warning(self.window, 'Ошибка при открытии цели', '''Произошла ошибка при открытии цели.\n
              Такой цели не существует!''', QMessageBox.Ok)
         else:
-            aim_id, aim_name, aim_description, aim_phrase, date_to, status, created_at, updated_at = data
-
-            self.label_aim.setText(aim_name)
-            self.label_description.setText(aim_description)
-            self.label_phrase.setText(aim_phrase)
-
-            self.aim_stacked.setCurrentIndex(1)
+            self.current_aim_id = aim_id
+            self.update_aim_window_task(data)
+            # aim_id, aim_name, aim_description, aim_phrase, date_to, status, created_at, updated_at = data
+            #
+            # self.label_aim.setText(aim_name)
+            # self.label_description.setText(aim_description)
+            # self.label_phrase.setText(aim_phrase)
+            #
+            # self.aim_stacked.setCurrentIndex(1)
 
     def btn_back_aim_clicked(self):
-        self.aim_stacked.setCurrentIndex(0)
+        self.load_aims()
+
+    def update_aim_window_task(self, data):
+        aim_id, aim_name, aim_description, aim_phrase, date_to, status, created_at, updated_at = data
+
+        self.label_aim.setText(aim_name)
+        self.label_description.setText(aim_description)
+        self.label_phrase.setText(aim_phrase)
+
+        self.aim_stacked.setCurrentIndex(1)
+
+    def btn_edit_aim_aim_clicked(self):
+        data = self.db.get_aim_data(self.current_aim_id)
+
+        if data is None:
+            QMessageBox.warning(self.window, 'Ошибка при открытии редактирования',
+                                '''Произошла ошибка при открытии редактирования цели.''',
+                                QMessageBox.Ok)
+            return
+
+        else:
+            aim_id, aim_name, aim_description, aim_phrase, date_to, status, created_at, updated_at = data
+
+        dialog = EditAimDialog(aim_name, aim_description, aim_phrase, self.window)
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            name, description, phrase, deadline = dialog.get_data()
+
+            if self.db.aim_exists(name, exclude_id=aim_id):
+                reply = QMessageBox.question(
+                    self.window, "Похожая цель",
+                    f"Цель с названием <{name}> уже существует.\n Всё равно редактировать?",
+                    QMessageBox.Yes | QMessageBox.No,
+                    QMessageBox.No
+                )
+                if reply != QMessageBox.Yes:
+                    return
+
+            self.db.edit_aim(aim_id, name, deadline, description=description, phrase=phrase, status=status)
+
+            data = self.db.get_aim_data(aim_id)
+            self.update_aim_window_task(data)
+
+            self.goals_changed.emit()
 
 
 class AddAimDialog(QDialog):
@@ -192,3 +241,55 @@ class AddAimDialog(QDialog):
 
     def get_data(self):
         return self.name_edit.text().strip(), self.date_time_edit.text().strip()
+
+
+class EditAimDialog(QDialog):
+    def __init__(self, name: str, description: str, phrase: str, parent=None):
+        super().__init__(parent)
+
+        self.setWindowTitle('Редактировать цель')
+        self.setFixedSize(300, 300)
+
+        layout = QVBoxLayout()
+
+        layout.addWidget(QLabel('Название: '))
+        self.name_edit = QLineEdit(name)
+        layout.addWidget(self.name_edit)
+
+        layout.addWidget(QLabel('Описание цели: '))
+        self.description_edit = QLineEdit(description)
+        layout.addWidget(self.description_edit)
+
+        layout.addWidget(QLabel('Мотивирующая фраза: '))
+        self.phrase_edit = QLineEdit(phrase)
+        layout.addWidget(self.phrase_edit)
+
+        self.label = QLabel('До какого числа и времени цель должна быть выполнена: ')
+        self.label.setWordWrap(True)
+        layout.addWidget(self.label)
+
+        self.date_time_edit = QDateTimeEdit()
+        self.date_time_edit.setCalendarPopup(True)
+        self.date_time_edit.setDateTime(QDateTime.currentDateTime())
+        self.date_time_edit.setDisplayFormat("dd.MM.yyyy HH:mm")
+        layout.addWidget(self.date_time_edit)
+
+        btn_box = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        btn_box.accepted.connect(self.accept)
+        btn_box.rejected.connect(self.reject)
+        layout.addWidget(btn_box)
+
+        self.setLayout(layout)
+
+    def accept(self):
+        if not self.name_edit.text().strip():
+            QMessageBox.warning(self, "Ошибка", "Введите название цели.")
+            return
+
+        super().accept()
+
+    def get_data(self):
+        return (self.name_edit.text().strip(), self.description_edit.text().strip(),
+                self.phrase_edit.text().strip(), self.date_time_edit.text().strip())
