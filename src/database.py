@@ -90,6 +90,29 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             conn.commit()
             return cur.lastrowid
 
+    def get_aims_list(self, status='Активна', sort_by='алфавит'):
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.cursor()
+
+            if status != 'Все':
+                match sort_by:
+                    case 'алфавит':
+                        cur.execute('''SELECT id, name FROM aim WHERE status = ? ORDER BY name''', (status,))
+                    case 'дата_ближние':
+                        cur.execute('''SELECT id, name FROM aim WHERE status = ? ORDER BY date_to ASC''', (status,))
+                    case _:
+                        cur.execute('''SELECT id, name FROM aim WHERE status = ? ORDER BY date_to DESC''', (status,))
+            else:
+                match sort_by:
+                    case 'алфавит':
+                        cur.execute('''SELECT id, name FROM aim ORDER BY name''')
+                    case 'дата_ближние':
+                        cur.execute('''SELECT id, name FROM aim ORDER BY date_to ASC''')
+                    case _:
+                        cur.execute('''SELECT id, name FROM aim ORDER BY date_to DESC''')
+
+            return cur.fetchall()
+
 
 def get_app_data_dir():
     """Возвращает путь к директории для хранения данных приложения."""

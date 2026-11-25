@@ -1,6 +1,6 @@
 from PyQt5.QtCore import pyqtSignal, QObject, QDateTime
 from PyQt5.QtWidgets import QStackedWidget, QWidget, QLineEdit, QComboBox, QPushButton, QDialog, QVBoxLayout, QLabel, \
-    QDateTimeEdit, QDialogButtonBox, QMessageBox
+    QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget
 
 
 class AimWindow(QObject):
@@ -25,7 +25,9 @@ class AimWindow(QObject):
         self.search_aim = aim_tab.findChild(QLineEdit, 'search_aim')
 
         self.comboBox_aim_status = aim_tab.findChild(QComboBox, 'comboBox_aim_status')
+        self.comboBox_aim_status.currentTextChanged.connect(self.on_combobox_aim_status_changed)
         self.comboBox_aim_sort = aim_tab.findChild(QComboBox, 'comboBox_aim_sort')
+        self.comboBox_aim_sort.currentTextChanged.connect(self.on_combobox_aim_sort_changed)
 
         self.btn_add_aim = aim_tab.findChild(QPushButton, 'btn_add_aim')
         self.btn_copy_aim = aim_tab.findChild(QPushButton, 'btn_copy_aim')
@@ -36,6 +38,10 @@ class AimWindow(QObject):
         self.btn_copy_aim.clicked.connect(self.copy_aim)
         self.btn_cancel_aim.clicked.connect(self.cancel_aim)
         self.btn_delete_aim.clicked.connect(self.delete_aim)
+
+        self.listWidget_aims = aim_tab.findChild(QListWidget, 'listWidget_aims')
+
+        self.load_aims()    # загружаем список целей на страницу
 
     def add_aim(self):
         dialog = AddAimDialog(self.window)
@@ -68,6 +74,36 @@ class AimWindow(QObject):
 
     def refresh(self):
         ...
+
+    def load_aims(self):
+        self.listWidget_aims.clear()
+
+        status = self.comboBox_aim_status.currentText()
+        match status:
+            case 'Активные':
+                status = 'Активна'
+            case 'Завершенные':
+                status = 'Завершена'
+            case 'Просроченные':
+                status = 'Просрочена'
+            case 'Отмененные':
+                status = 'Отменена'
+            case _:
+                status = 'Все'
+
+
+        for aim_id, name in self.db.get_aims_list(f'{status}'):
+            self.listWidget_aims.addItem(name)
+            item = self.listWidget_aims.item(self.listWidget_aims.count() - 1)
+            item.setData(100, aim_id)
+
+        self.aim_stacked.setCurrentIndex(0)
+
+    def on_combobox_aim_status_changed(self, text):
+        self.load_aims()
+
+    def on_combobox_aim_sort_changed(self, text):
+        self.load_aims()
 
 
 class AddAimDialog(QDialog):
