@@ -72,6 +72,10 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             conn.executescript(SCHEMA)
             conn.commit()
 
+    @staticmethod
+    def sort_russian(text):
+        return text.casefold()
+
     def aim_exists(self, name: str):
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
@@ -94,24 +98,33 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
 
-            if status != 'Все':
-                match sort_by:
-                    case 'алфавит':
-                        cur.execute('''SELECT id, name FROM aim WHERE status = ? ORDER BY name''', (status,))
-                    case 'дата_ближние':
-                        cur.execute('''SELECT id, name FROM aim WHERE status = ? ORDER BY date_to ASC''', (status,))
-                    case _:
-                        cur.execute('''SELECT id, name FROM aim WHERE status = ? ORDER BY date_to DESC''', (status,))
-            else:
-                match sort_by:
-                    case 'алфавит':
-                        cur.execute('''SELECT id, name FROM aim ORDER BY name''')
-                    case 'дата_ближние':
-                        cur.execute('''SELECT id, name FROM aim ORDER BY date_to ASC''')
-                    case _:
-                        cur.execute('''SELECT id, name FROM aim ORDER BY date_to DESC''')
+            query = 'SELECT id, name FROM aim'
+            params = []
 
-            return cur.fetchall()
+            if status != 'Все':
+                query += ' WHERE status = ?'
+                params.append(status)
+
+            match sort_by:
+                case 'алфавит':
+                    query += ' ORDER BY name COLLATE NOCASE ASC'
+
+                case 'дата_ближние':
+                    query += ' ORDER BY date_to ASC'
+
+                case 'дата_дальние':
+                    query += ' ORDER BY date_to DESC'
+
+            cur.execute(query, params)
+
+            aims = cur.fetchall()
+            if sort_by == 'алфавит':
+                return sorted(
+                    aims,
+                    key=lambda aim: self.sort_russian(aim[1])
+                )
+
+            return aims
 
 
 def get_app_data_dir():

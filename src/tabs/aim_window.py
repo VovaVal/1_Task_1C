@@ -91,8 +91,17 @@ class AimWindow(QObject):
             case _:
                 status = 'Все'
 
+        sort = self.comboBox_aim_sort.currentText()
 
-        for aim_id, name in self.db.get_aims_list(f'{status}'):
+        match sort:
+            case 'По названию (А–Я)':
+                sort = 'алфавит'
+            case 'По сроку: ближние сначала':
+                sort = 'дата_ближние'
+            case 'По сроку: дальние сначала':
+                sort = 'дата_дальние'
+
+        for aim_id, name in self.db.get_aims_list(status, sort):
             self.listWidget_aims.addItem(name)
             item = self.listWidget_aims.item(self.listWidget_aims.count() - 1)
             item.setData(100, aim_id)
