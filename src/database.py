@@ -94,7 +94,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             conn.commit()
             return cur.lastrowid
 
-    def get_aims_list(self, status='Активна', sort_by='алфавит'):
+    def get_aims_list(self, status='Активна', sort_by='алфавит', search_text=''):
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
 
@@ -119,12 +119,24 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
             aims = cur.fetchall()
             if sort_by == 'алфавит':
-                return sorted(
+                return [(aim_id, aim_name) for aim_id, aim_name in sorted(
                     aims,
                     key=lambda aim: self.sort_russian(aim[1])
-                )
+                ) if search_text.lower() in aim_name.lower()]
 
-            return aims
+            return [(aim_id, aim_name) for aim_id, aim_name in aims if search_text.lower() in aim_name.lower()]
+
+    def get_aim_data(self, aim_id: int):
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.cursor()
+            try:
+                cur.execute('''SELECT * FROM aim WHERE id = ?''', (aim_id,))
+
+                return cur.fetchone()
+
+            except Exception as e:
+                print(e)
+                return None
 
 
 def get_app_data_dir():

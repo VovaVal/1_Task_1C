@@ -1,4 +1,4 @@
-from PyQt5.QtCore import pyqtSignal, QObject, QDateTime
+from PyQt5.QtCore import pyqtSignal, QObject, QDateTime, Qt
 from PyQt5.QtWidgets import QStackedWidget, QWidget, QLineEdit, QComboBox, QPushButton, QDialog, QVBoxLayout, QLabel, \
     QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget
 
@@ -23,6 +23,7 @@ class AimWindow(QObject):
         self.aim_info_page = self.aim_stacked.findChild(QWidget, 'page_2')    # вторая страница с инфо и задачами
 
         self.search_aim = aim_tab.findChild(QLineEdit, 'search_aim')
+        self.search_aim.textChanged.connect(self.search_aim_func)
 
         self.comboBox_aim_status = aim_tab.findChild(QComboBox, 'comboBox_aim_status')
         self.comboBox_aim_status.currentTextChanged.connect(self.on_combobox_aim_status_changed)
@@ -40,6 +41,16 @@ class AimWindow(QObject):
         self.btn_delete_aim.clicked.connect(self.delete_aim)
 
         self.listWidget_aims = aim_tab.findChild(QListWidget, 'listWidget_aims')
+        self.listWidget_aims.setSelectionMode(QListWidget.NoSelection)
+        self.listWidget_aims.setFocusPolicy(Qt.NoFocus)
+        self.listWidget_aims.itemClicked.connect(self.on_aim_clicked)
+
+        self.label_aim = aim_tab.findChild(QLabel, 'label_aim')
+        self.label_description = aim_tab.findChild(QLabel, 'label_description')
+        self.label_phrase = aim_tab.findChild(QLabel, 'label_phrase')
+
+        self.btn_back_aim = aim_tab.findChild(QPushButton, 'btn_back_aim')
+        self.btn_back_aim.clicked.connect(self.btn_back_aim_clicked)
 
         self.load_aims()    # загружаем список целей на страницу
 
@@ -101,7 +112,9 @@ class AimWindow(QObject):
             case 'По сроку: дальние сначала':
                 sort = 'дата_дальние'
 
-        for aim_id, name in self.db.get_aims_list(status, sort):
+        search_line_text = self.search_aim.text().strip('\n').strip().lower()
+
+        for aim_id, name in self.db.get_aims_list(status, sort, search_line_text):
             self.listWidget_aims.addItem(name)
             item = self.listWidget_aims.item(self.listWidget_aims.count() - 1)
             item.setData(100, aim_id)
@@ -113,6 +126,29 @@ class AimWindow(QObject):
 
     def on_combobox_aim_sort_changed(self, text):
         self.load_aims()
+
+    def search_aim_func(self, text):
+        self.load_aims()
+
+    def on_aim_clicked(self, item):
+        aim_id = item.data(100)
+
+        data = self.db.get_aim_data(aim_id)
+
+        if data is None:
+            QMessageBox.warning(self.window, 'Ошибка при открытии цели', '''Произошла ошибка при открытии цели.\n
+             Такой цели не существует!''', QMessageBox.Ok)
+        else:
+            aim_id, aim_name, aim_description, aim_phrase, date_to, status, created_at, updated_at = data
+
+            self.label_aim.setText(aim_name)
+            self.label_description.setText(aim_description)
+            self.label_phrase.setText(aim_phrase)
+
+            self.aim_stacked.setCurrentIndex(1)
+
+    def btn_back_aim_clicked(self):
+        self.aim_stacked.setCurrentIndex(0)
 
 
 class AddAimDialog(QDialog):
