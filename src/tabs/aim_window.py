@@ -178,7 +178,7 @@ class AimWindow(QObject):
         else:
             aim_id, aim_name, aim_description, aim_phrase, date_to, status, created_at, updated_at = data
 
-        dialog = EditAimDialog(aim_name, aim_description, aim_phrase, self.window)
+        dialog = EditAimDialog(aim_name, aim_description, aim_phrase, date_to, self.window)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             name, description, phrase, deadline = dialog.get_data()
 
@@ -244,7 +244,7 @@ class AddAimDialog(QDialog):
 
 
 class EditAimDialog(QDialog):
-    def __init__(self, name: str, description: str, phrase: str, parent=None):
+    def __init__(self, name: str, description: str, phrase: str, date_to, parent=None):
         super().__init__(parent)
 
         self.setWindowTitle('Редактировать цель')
@@ -270,8 +270,14 @@ class EditAimDialog(QDialog):
 
         self.date_time_edit = QDateTimeEdit()
         self.date_time_edit.setCalendarPopup(True)
-        self.date_time_edit.setDateTime(QDateTime.currentDateTime())
         self.date_time_edit.setDisplayFormat("dd.MM.yyyy HH:mm")
+
+        date = QDateTime.fromString(date_to, "yyyy-MM-dd HH:mm:ss")
+        if not date.isValid():
+            date = QDateTime.fromString(date_to, "dd.MM.yyyy HH:mm")
+
+        self.date_time_edit.setDateTime(date)
+
         layout.addWidget(self.date_time_edit)
 
         btn_box = QDialogButtonBox(
