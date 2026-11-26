@@ -193,6 +193,18 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
             return cur.fetchone()
 
+    def edit_task(self, task_id: int, name: str, description: str, date_to, is_done: int):
+        '''редактировать задачу по id, у задач есть 4 состояния: 0 - задача активна, 1 - задача выполнена,
+         2 - задача отменена, 3 - задача просрочена'''
+
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.cursor()
+            cur.execute('''UPDATE task SET name = ?, description = ?, date_to = ?, is_done = ?,
+             updated_at = CURRENT_TIMESTAMP WHERE id = ?''',
+                        (name, description, date_to, is_done, task_id))
+
+            conn.commit()
+
 
 def get_app_data_dir():
     '''возвращает путь к директории для хранения данных приложения'''

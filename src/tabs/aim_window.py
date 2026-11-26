@@ -59,6 +59,7 @@ class AimWindow(QObject):
         self.btn_edit_aim_aim = aim_tab.findChild(QPushButton, 'btn_edit_aim_aim')
         self.btn_edit_aim_aim.clicked.connect(self.btn_edit_aim_aim_clicked)
         self.btn_cancel_aim_aim = aim_tab.findChild(QPushButton, 'btn_cancel_aim_aim')
+        self.btn_cancel_aim_aim.clicked.connect(self.btn_cancel_aim_aim_clicked)
         self.btn_delete_aim_aim = aim_tab.findChild(QPushButton, 'btn_delete_aim_aim')
 
         self.btn_add_task = aim_tab.findChild(QPushButton, 'btn_add_task')
@@ -190,7 +191,8 @@ class AimWindow(QObject):
 
             if ((text_tasks_filter == 'Активные' and task_is_done == 0) or
                     (text_tasks_filter == 'Выполненные' and task_is_done == 1) or
-                    (text_tasks_filter == 'Просроченные' and task_is_done == 2)) or text_tasks_filter == 'Все':
+                    (text_tasks_filter == 'Отмененные' and task_is_done == 2) or
+                    (text_tasks_filter == 'Просроченные' and task_is_done == 3)) or text_tasks_filter == 'Все':
 
                 self.listWidget_tasks_aims.addItem(task_name)
                 item = self.listWidget_tasks_aims.item(self.listWidget_tasks_aims.count() - 1)
@@ -230,6 +232,29 @@ class AimWindow(QObject):
             self.update_aim_window_task(data)
 
             self.goals_changed.emit()
+
+    def btn_cancel_aim_aim_clicked(self):
+        aim_id, name, description, phrase, date_to, status, created_at, updated_at =\
+            self.db.get_aim_data(self.current_aim_id)
+
+        reply = QMessageBox.question(
+            self.window, 'Отменить цель',
+            f'Вы уверены, что хотите отменить выполнение цели: {name}?',
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
+        )
+
+        if reply != QMessageBox.Yes:
+            return
+
+        self.db.edit_aim(self.current_aim_id, name, date_to, description=description, phrase=phrase, status='Отменена')
+
+        for el in self.db.get_tasks(self.current_aim_id):
+            task_id, aim_id, name, description, date_to, is_done, created_at, updated_at = el
+
+            self.db.edit_task(task_id, name, description, date_to, 2)
+
+        self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
 
     def btn_add_task_clicked(self):
         dialog = AddTaskDialog(self.window)

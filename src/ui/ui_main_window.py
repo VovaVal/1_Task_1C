@@ -314,6 +314,7 @@ class Ui_MainWindow(object):
         self.comboBox_tasks_filter.addItem("")
         self.comboBox_tasks_filter.addItem("")
         self.comboBox_tasks_filter.addItem("")
+        self.comboBox_tasks_filter.addItem("")
         self.horizontalLayout_9.addWidget(self.comboBox_tasks_filter)
         self.verticalLayout_19.addLayout(self.horizontalLayout_9)
         self.listWidget_tasks_aims = QtWidgets.QListWidget(self.page_2)
@@ -379,7 +380,8 @@ class Ui_MainWindow(object):
         self.comboBox_tasks_filter.setItemText(0, _translate("MainWindow", "Все"))
         self.comboBox_tasks_filter.setItemText(1, _translate("MainWindow", "Активные"))
         self.comboBox_tasks_filter.setItemText(2, _translate("MainWindow", "Выполненные"))
-        self.comboBox_tasks_filter.setItemText(3, _translate("MainWindow", "Просроченные"))
+        self.comboBox_tasks_filter.setItemText(3, _translate("MainWindow", "Отмененные"))
+        self.comboBox_tasks_filter.setItemText(4, _translate("MainWindow", "Просроченные"))
         self.tabWidget.setTabText(self.tabWidget.indexOf(self.aims_tab), _translate("MainWindow", "Цели"))
         self.tabWidget.setTabText(self.tabWidget.indexOf(self.statistics_tab), _translate("MainWindow", "Статистика"))
 

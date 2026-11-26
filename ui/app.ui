@@ -586,6 +586,11 @@
                     </item>
                     <item>
                      <property name="text">
+                      <string>Отмененные</string>
+                     </property>
+                    </item>
+                    <item>
+                     <property name="text">
                       <string>Просроченные</string>
                      </property>
                     </item>
