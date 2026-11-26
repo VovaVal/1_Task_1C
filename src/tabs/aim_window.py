@@ -67,6 +67,11 @@ class AimWindow(QObject):
         self.btn_edit_task = aim_tab.findChild(QPushButton, 'btn_edit_task')
         self.btn_delete_task = aim_tab.findChild(QPushButton, 'btn_delete_task')
 
+        self.listWidget_tasks_aims = aim_tab.findChild(QListWidget, 'listWidget_tasks_aims')
+        self.listWidget_tasks_aims.setSelectionMode(QListWidget.NoSelection)
+        self.listWidget_tasks_aims.setFocusPolicy(Qt.NoFocus)
+        self.listWidget_tasks_aims.itemClicked.connect(self.on_aim_tasks_clicked)
+
         self.load_aims()    # загружаем список целей на страницу
 
     def add_aim(self):
@@ -172,6 +177,14 @@ class AimWindow(QObject):
         self.label_phrase.setText(aim_phrase)
         self.label_date_to.setText(date_to)
 
+        for el in self.db.get_tasks(aim_id):
+            (task_id, aim_id2, task_name, task_description,
+             task_date_to, task_is_done, created_at_task, updated_at_task) = el
+
+            self.listWidget_tasks_aims.addItem(task_name)
+            item = self.listWidget_tasks_aims.item(self.listWidget_tasks_aims.count() - 1)
+            item.setData(100, task_id)
+
         self.aim_stacked.setCurrentIndex(1)
 
     def btn_edit_aim_aim_clicked(self):
@@ -228,6 +241,11 @@ class AimWindow(QObject):
             self.update_aim_window_task(data)
 
             self.goals_changed.emit()
+
+    def on_aim_tasks_clicked(self, item):
+        task_id = item.data(100)
+
+        task_data = self.db.get_task(task_id)
 
 
 class AddAimDialog(QDialog):

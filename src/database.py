@@ -177,6 +177,22 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             conn.commit()
             return cur.lastrowid
 
+    def get_tasks(self, aim_id: int):
+        '''получить все задачи цели'''
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.cursor()
+            cur.execute('''SELECT * FROM task WHERE aim_id = ?''', (aim_id,))
+
+            return cur.fetchall()
+
+    def get_task(self, task_id: int):
+        '''получить задачу по id'''
+        with sqlite3.connect(self.db_path) as conn:
+            cur = conn.cursor()
+            cur.execute('''SELECT * FROM task WHERE id = ?''', (task_id,))
+
+            return cur.fetchone()
+
 
 def get_app_data_dir():
     '''возвращает путь к директории для хранения данных приложения'''
