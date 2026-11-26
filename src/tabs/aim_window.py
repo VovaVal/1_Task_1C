@@ -1,4 +1,5 @@
 from PyQt5.QtCore import pyqtSignal, QObject, QDateTime, Qt
+from PyQt5.QtGui import QBrush, QColor
 from PyQt5.QtWidgets import QStackedWidget, QWidget, QLineEdit, QComboBox, QPushButton, QDialog, QVBoxLayout, QLabel, \
     QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget
 
@@ -8,8 +9,21 @@ from datetime import datetime
 def is_overdue(date_to, is_done):
     if is_done:
         return False
+
     if isinstance(date_to, str):
-        date_to = datetime.strptime(date_to, "%Y-%m-%d %H:%M:%S")
+        formats = [
+            "%Y-%m-%d %H:%M:%S",
+            "%d.%m.%Y %H:%M",
+        ]
+        for date_format in formats:
+            try:
+                date_to = datetime.strptime(date_to, date_format)
+                break
+            except ValueError:
+                continue
+        else:
+            return False
+
     return date_to < datetime.now()
 
 
@@ -219,6 +233,14 @@ class AimWindow(QObject):
                 item = self.listWidget_tasks_aims.item(self.listWidget_tasks_aims.count() - 1)
                 item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
                 item.setCheckState(Qt.Checked if task_is_done == 1 else Qt.Unchecked)
+
+                if task_is_done == 1:
+                    item.setForeground(QBrush(QColor("#2E7D32")))
+                elif is_overdue(task_date_to, task_is_done):
+                    item.setForeground(QBrush(QColor("#C62828")))
+                else:
+                    item.setForeground(QBrush(QColor("#1565C0")))
+
                 item.setData(100, task_id)
 
         self.aim_stacked.setCurrentIndex(1)
