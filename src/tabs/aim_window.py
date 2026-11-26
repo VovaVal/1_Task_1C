@@ -235,11 +235,11 @@ class AimWindow(QObject):
                 item.setCheckState(Qt.Checked if task_is_done == 1 else Qt.Unchecked)
 
                 if task_is_done == 1:
-                    item.setForeground(QBrush(QColor("#2E7D32")))
+                    item.setBackground(QBrush(QColor("#C8E6C9")))
                 elif is_overdue(task_date_to, task_is_done):
-                    item.setForeground(QBrush(QColor("#C62828")))
+                    item.setBackground(QBrush(QColor("#FFCDD2")))
                 else:
-                    item.setForeground(QBrush(QColor("#1565C0")))
+                    item.setBackground(QBrush(QColor("#BBDEFB")))
 
                 item.setData(100, task_id)
 
