@@ -2,6 +2,29 @@ from PyQt5.QtCore import pyqtSignal, QObject, QDateTime, Qt
 from PyQt5.QtWidgets import QStackedWidget, QWidget, QLineEdit, QComboBox, QPushButton, QDialog, QVBoxLayout, QLabel, \
     QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget
 
+from datetime import datetime
+
+
+def is_overdue(date_to, is_done):
+    if is_done:
+        return False
+    if isinstance(date_to, str):
+        date_to = datetime.strptime(date_to, "%Y-%m-%d %H:%M:%S")
+    return date_to < datetime.now()
+
+
+def task_matches_filter(task, filter_text):
+    task_id, aim_id, name, desc, date_to, is_done, created, updated = task
+    if filter_text == 'Все':
+        return True
+    if filter_text == 'Активные':
+        return is_done == 0 and not is_overdue(date_to, is_done)
+    if filter_text == 'Выполненные':
+        return is_done == 1
+    if filter_text == 'Просроченные':
+        return is_done == 0 and is_overdue(date_to, is_done)
+    return True
+
 
 class AimWindow(QObject):
     goals_changed = pyqtSignal()
@@ -190,13 +213,12 @@ class AimWindow(QObject):
             (task_id, aim_id2, task_name, task_description,
              task_date_to, task_is_done, created_at_task, updated_at_task) = el
 
-            if ((text_tasks_filter == 'Активные' and task_is_done == 0) or
-                    (text_tasks_filter == 'Выполненные' and task_is_done == 1) or
-                    (text_tasks_filter == 'Отмененные' and task_is_done == 2) or
-                    (text_tasks_filter == 'Просроченные' and task_is_done == 3)) or text_tasks_filter == 'Все':
+            if task_matches_filter(el, text_tasks_filter):
 
                 self.listWidget_tasks_aims.addItem(task_name)
                 item = self.listWidget_tasks_aims.item(self.listWidget_tasks_aims.count() - 1)
+                item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
+                item.setCheckState(Qt.Checked if task_is_done == 1 else Qt.Unchecked)
                 item.setData(100, task_id)
 
         self.aim_stacked.setCurrentIndex(1)
@@ -249,11 +271,6 @@ class AimWindow(QObject):
             return
 
         self.db.edit_aim(self.current_aim_id, name, date_to, description=description, phrase=phrase, status='Отменена')
-
-        for el in self.db.get_tasks(self.current_aim_id):
-            task_id, aim_id, name, description, date_to, is_done, created_at, updated_at = el
-
-            self.db.edit_task(task_id, name, description, date_to, 2)
 
         self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
 

@@ -206,8 +206,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             return cur.fetchone()
 
     def edit_task(self, task_id: int, name: str, description: str, date_to, is_done: int):
-        '''редактировать задачу по id, у задач есть 4 состояния: 0 - задача активна, 1 - задача выполнена,
-         2 - задача отменена, 3 - задача просрочена'''
+        '''редактировать задачу по id, у задач есть 4 состояния: 0 - задача активна, 1 - задача выполнена'''
 
         with self.connect() as conn:
             cur = conn.cursor()
