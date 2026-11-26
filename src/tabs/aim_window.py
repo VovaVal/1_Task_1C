@@ -72,6 +72,9 @@ class AimWindow(QObject):
         self.listWidget_tasks_aims.setFocusPolicy(Qt.NoFocus)
         self.listWidget_tasks_aims.itemClicked.connect(self.on_aim_tasks_clicked)
 
+        self.comboBox_tasks_filter = aim_tab.findChild(QComboBox, 'comboBox_tasks_filter')
+        self.comboBox_tasks_filter.currentTextChanged.connect(self.on_combobox_tasks_filter_changed)
+
         self.load_aims()    # загружаем список целей на страницу
 
     def add_aim(self):
@@ -170,6 +173,8 @@ class AimWindow(QObject):
         self.load_aims()
 
     def update_aim_window_task(self, data):
+        self.listWidget_tasks_aims.clear()
+
         aim_id, aim_name, aim_description, aim_phrase, date_to, status, created_at, updated_at = data
 
         self.label_aim.setText(aim_name)
@@ -177,13 +182,19 @@ class AimWindow(QObject):
         self.label_phrase.setText(aim_phrase)
         self.label_date_to.setText(date_to)
 
+        text_tasks_filter = self.comboBox_tasks_filter.currentText()
+
         for el in self.db.get_tasks(aim_id):
             (task_id, aim_id2, task_name, task_description,
              task_date_to, task_is_done, created_at_task, updated_at_task) = el
 
-            self.listWidget_tasks_aims.addItem(task_name)
-            item = self.listWidget_tasks_aims.item(self.listWidget_tasks_aims.count() - 1)
-            item.setData(100, task_id)
+            if ((text_tasks_filter == 'Активные' and task_is_done == 0) or
+                    (text_tasks_filter == 'Выполненные' and task_is_done == 1) or
+                    (text_tasks_filter == 'Просроченные' and task_is_done == 2)) or text_tasks_filter == 'Все':
+
+                self.listWidget_tasks_aims.addItem(task_name)
+                item = self.listWidget_tasks_aims.item(self.listWidget_tasks_aims.count() - 1)
+                item.setData(100, task_id)
 
         self.aim_stacked.setCurrentIndex(1)
 
@@ -246,6 +257,9 @@ class AimWindow(QObject):
         task_id = item.data(100)
 
         task_data = self.db.get_task(task_id)
+
+    def on_combobox_tasks_filter_changed(self, text):
+        self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
 
 
 class AddAimDialog(QDialog):

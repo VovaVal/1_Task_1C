@@ -181,7 +181,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
         '''получить все задачи цели'''
         with sqlite3.connect(self.db_path) as conn:
             cur = conn.cursor()
-            cur.execute('''SELECT * FROM task WHERE aim_id = ?''', (aim_id,))
+            cur.execute('''SELECT * FROM task WHERE aim_id = ? ORDER BY date_to''', (aim_id,))
 
             return cur.fetchall()
 
