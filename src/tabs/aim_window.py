@@ -61,6 +61,7 @@ class AimWindow(QObject):
         self.btn_cancel_aim_aim = aim_tab.findChild(QPushButton, 'btn_cancel_aim_aim')
         self.btn_cancel_aim_aim.clicked.connect(self.btn_cancel_aim_aim_clicked)
         self.btn_delete_aim_aim = aim_tab.findChild(QPushButton, 'btn_delete_aim_aim')
+        self.btn_delete_aim_aim.clicked.connect(self.btn_delete_aim_aim_clicked)
 
         self.btn_add_task = aim_tab.findChild(QPushButton, 'btn_add_task')
         self.btn_add_task.clicked.connect(self.btn_add_task_clicked)
@@ -255,6 +256,25 @@ class AimWindow(QObject):
             self.db.edit_task(task_id, name, description, date_to, 2)
 
         self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
+
+    def btn_delete_aim_aim_clicked(self):
+        aim_id, name, description, phrase, date_to, status, created_at, updated_at = \
+            self.db.get_aim_data(self.current_aim_id)
+
+        reply = QMessageBox.question(
+            self.window, 'Удалить цель',
+            f'Вы уверены, что хотите удалить цель: {name}?',
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
+        )
+
+        if reply != QMessageBox.Yes:
+            return
+
+        self.db.delete_aim(self.current_aim_id)
+
+        self.load_aims()
+        self.goals_changed.emit()
 
     def btn_add_task_clicked(self):
         dialog = AddTaskDialog(self.window)

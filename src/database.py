@@ -83,9 +83,14 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
     def sort_russian(text):
         return text.casefold()
 
+    def connect(self):
+        conn = sqlite3.connect(self.db_path)
+        conn.execute("PRAGMA foreign_keys = ON")
+        return conn
+
     def aim_exists(self, name: str, exclude_id: int=None):
         '''проверка существует ли цель'''
-        with sqlite3.connect(self.db_path) as conn:
+        with self.connect() as conn:
             cur = conn.cursor()
             if exclude_id is None:
                 row = cur.execute("SELECT id FROM aim WHERE LOWER(TRIM(name)) = ?", (name,)).fetchone()
@@ -98,7 +103,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
     def add_aim(self, name: str, date_to, description='', phrase='', status='Активна'):
         '''добавление цели'''
-        with sqlite3.connect(self.db_path) as conn:
+        with self.connect() as conn:
             cur = conn.cursor()
             cur.execute(
                 """INSERT INTO aim (name, description, phrase, date_to, status)
@@ -110,7 +115,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
     def edit_aim(self, aim_id: int, name: str, date_to, description: str='', phrase: str='', status: str='Активна'):
         '''редактирование цели'''
-        with sqlite3.connect(self.db_path) as conn:
+        with self.connect() as conn:
             cur = conn.cursor()
             cur.execute('''UPDATE aim SET name = ?, description = ?, phrase = ?, date_to = ?, status = ?,
              updated_at = CURRENT_TIMESTAMP WHERE id = ?''',
@@ -121,7 +126,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
     def get_aims_list(self, status='Активна', sort_by='алфавит', search_text=''):
         '''получить список целей; только id и название'''
-        with sqlite3.connect(self.db_path) as conn:
+        with self.connect() as conn:
             cur = conn.cursor()
 
             query = 'SELECT id, name FROM aim'
@@ -154,7 +159,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
     def get_aim_data(self, aim_id: int):
         '''получить все данные о конкретной цели по id'''
-        with sqlite3.connect(self.db_path) as conn:
+        with self.connect() as conn:
             cur = conn.cursor()
             try:
                 cur.execute('''SELECT * FROM aim WHERE id = ?''', (aim_id,))
@@ -165,9 +170,16 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
                 print(e)
                 return None
 
+    def delete_aim(self, aim_id: int):
+        with self.connect() as conn:
+            cur = conn.cursor()
+            cur.execute('''DELETE FROM aim WHERE id = ?''', (aim_id,))
+
+            conn.commit()
+
     def add_task(self, aim_id: int, name: str, description: str, date_to, is_done: bool):
         '''добавляет новое задание'''
-        with sqlite3.connect(self.db_path) as conn:
+        with self.connect() as conn:
             cur = conn.cursor()
             cur.execute(
                 """INSERT INTO task (aim_id, name, description, date_to, is_done)
@@ -179,7 +191,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
     def get_tasks(self, aim_id: int):
         '''получить все задачи цели'''
-        with sqlite3.connect(self.db_path) as conn:
+        with self.connect() as conn:
             cur = conn.cursor()
             cur.execute('''SELECT * FROM task WHERE aim_id = ? ORDER BY date_to''', (aim_id,))
 
@@ -187,7 +199,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
     def get_task(self, task_id: int):
         '''получить задачу по id'''
-        with sqlite3.connect(self.db_path) as conn:
+        with self.connect() as conn:
             cur = conn.cursor()
             cur.execute('''SELECT * FROM task WHERE id = ?''', (task_id,))
 
@@ -197,7 +209,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
         '''редактировать задачу по id, у задач есть 4 состояния: 0 - задача активна, 1 - задача выполнена,
          2 - задача отменена, 3 - задача просрочена'''
 
-        with sqlite3.connect(self.db_path) as conn:
+        with self.connect() as conn:
             cur = conn.cursor()
             cur.execute('''UPDATE task SET name = ?, description = ?, date_to = ?, is_done = ?,
              updated_at = CURRENT_TIMESTAMP WHERE id = ?''',
