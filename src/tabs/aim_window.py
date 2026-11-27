@@ -110,6 +110,7 @@ class AimWindow(QObject):
         self.listWidget_tasks_aims.setSelectionMode(QListWidget.NoSelection)
         self.listWidget_tasks_aims.setFocusPolicy(Qt.NoFocus)
         self.listWidget_tasks_aims.itemClicked.connect(self.on_aim_tasks_clicked)
+        self.listWidget_tasks_aims.itemChanged.connect(self.on_task_checked)
 
         self.comboBox_tasks_filter = aim_tab.findChild(QComboBox, 'comboBox_tasks_filter')
         self.comboBox_tasks_filter.currentTextChanged.connect(self.on_combobox_tasks_filter_changed)
@@ -224,21 +225,20 @@ class AimWindow(QObject):
         self.label_date_to.setText(date_to)
 
         text_tasks_filter = self.comboBox_tasks_filter.currentText()
-
         all_tasks_num = 0
         completed_tasks_num = 0
 
         for el in self.db.get_tasks(aim_id):
             (task_id, aim_id2, task_name, task_description,
              task_date_to, task_is_done, created_at_task, updated_at_task) = el
-
             all_tasks_num += 1
+
             if task_is_done:
                 completed_tasks_num += 1
 
             if task_matches_filter(el, text_tasks_filter):
-
                 self.listWidget_tasks_aims.addItem(task_name)
+
                 item = self.listWidget_tasks_aims.item(self.listWidget_tasks_aims.count() - 1)
                 item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
                 item.setCheckState(Qt.Checked if task_is_done == 1 else Qt.Unchecked)
@@ -249,7 +249,6 @@ class AimWindow(QObject):
                     item.setBackground(QBrush(QColor("#FFCDD2")))
                 else:
                     item.setBackground(QBrush(QColor("#BBDEFB")))
-
                 item.setData(100, task_id)
 
         value = 0 if all_tasks_num == 0 else round(completed_tasks_num * 100 / all_tasks_num)
@@ -356,6 +355,60 @@ class AimWindow(QObject):
 
     def on_combobox_tasks_filter_changed(self, text):
         self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
+
+    def on_task_checked(self, item):
+        task_id = item.data(100)
+
+        if task_id is None:
+            return
+
+        task = self.db.get_task(task_id)
+
+        if task is None:
+            return
+
+        (task_id, aim_id, task_name, task_description,
+         task_date_to, task_is_done, created_at, updated_at) = task
+
+        new_state = 1 if item.checkState() == Qt.Checked else 0
+
+        if new_state == task_is_done:
+            return
+
+        # Сохраняем новое состояние в базе данных
+        self.db.edit_task(
+            task_id,
+            task_name,
+            task_description,
+            task_date_to,
+            new_state
+        )
+
+        # Обновляем цвет строки, не перестраивая список
+        was_blocked = self.listWidget_tasks_aims.signalsBlocked()
+        self.listWidget_tasks_aims.blockSignals(True)
+
+        try:
+            if new_state == 1:
+                item.setBackground(QColor("#C8E6C9"))
+            elif is_overdue(task_date_to, new_state):
+                item.setBackground(QColor("#FFCDD2"))
+            else:
+                item.setBackground(QColor("#BBDEFB"))
+        finally:
+            self.listWidget_tasks_aims.blockSignals(was_blocked)
+
+        # Пересчитываем прогресс
+        tasks = self.db.get_tasks(self.current_aim_id)
+
+        all_tasks = len(tasks)
+        completed_tasks = sum(1 for task in tasks if task[5] == 1)
+
+        progress = 0 if all_tasks == 0 else round(completed_tasks * 100 / all_tasks)
+
+        self.progressBar_aim.setValue(progress)
+
+        self.goals_changed.emit()
 
 
 class AddAimDialog(QDialog):
