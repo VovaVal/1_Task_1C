@@ -252,7 +252,7 @@ class AimWindow(QObject):
 
                 item.setData(100, task_id)
 
-        value = 0 if all_tasks_num == 0 else int(completed_tasks_num / all_tasks_num * 100)
+        value = 0 if all_tasks_num == 0 else round(completed_tasks_num * 100 / all_tasks_num)
         self.progressBar_aim.setValue(value)
 
         self.aim_stacked.setCurrentIndex(1)
