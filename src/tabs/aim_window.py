@@ -1,7 +1,7 @@
 from PyQt5.QtCore import pyqtSignal, QObject, QDateTime, Qt
 from PyQt5.QtGui import QBrush, QColor
 from PyQt5.QtWidgets import QStackedWidget, QWidget, QLineEdit, QComboBox, QPushButton, QDialog, QVBoxLayout, QLabel, \
-    QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget
+    QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget, QProgressBar
 
 from datetime import datetime
 
@@ -114,6 +114,8 @@ class AimWindow(QObject):
         self.comboBox_tasks_filter = aim_tab.findChild(QComboBox, 'comboBox_tasks_filter')
         self.comboBox_tasks_filter.currentTextChanged.connect(self.on_combobox_tasks_filter_changed)
 
+        self.progressBar_aim = aim_tab.findChild(QProgressBar, 'progressBar_aim')
+
         self.load_aims()    # загружаем список целей на страницу
 
     def add_aim(self):
@@ -223,9 +225,16 @@ class AimWindow(QObject):
 
         text_tasks_filter = self.comboBox_tasks_filter.currentText()
 
+        all_tasks_num = 0
+        completed_tasks_num = 0
+
         for el in self.db.get_tasks(aim_id):
             (task_id, aim_id2, task_name, task_description,
              task_date_to, task_is_done, created_at_task, updated_at_task) = el
+
+            all_tasks_num += 1
+            if task_is_done:
+                completed_tasks_num += 1
 
             if task_matches_filter(el, text_tasks_filter):
 
@@ -242,6 +251,9 @@ class AimWindow(QObject):
                     item.setBackground(QBrush(QColor("#BBDEFB")))
 
                 item.setData(100, task_id)
+
+        value = 0 if all_tasks_num == 0 else int(completed_tasks_num / all_tasks_num * 100)
+        self.progressBar_aim.setValue(value)
 
         self.aim_stacked.setCurrentIndex(1)
 
