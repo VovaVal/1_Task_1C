@@ -42,7 +42,13 @@ def task_matches_filter(task, filter_text):
 
 def check_before_tasks_is_done(tasks, current_task_id: int):
     '''проверяет выполнены ли прошлые задачи'''
-    for task in tasks:
+    date_format = "%d.%m.%Y %H:%M"
+    sorted_tasks = sorted(
+        tasks,
+        key=lambda task: datetime.strptime(task[4], date_format)
+    )
+
+    for task in sorted_tasks:
         (task_id, aim_id, task_name, task_description,
          task_date_to, task_is_done, created_at, updated_at) = task
 
@@ -57,8 +63,14 @@ def check_before_tasks_is_done(tasks, current_task_id: int):
 
 def check_after_tasks_not_done(tasks, current_task_id: int):
     '''проверяет не выполнены ли последующие задачи'''
+    date_format = "%d.%m.%Y %H:%M"
+    sorted_tasks = sorted(
+        tasks,
+        key=lambda task: datetime.strptime(task[4], date_format)
+    )
+
     found_current_task = False
-    for task in tasks:
+    for task in sorted_tasks:
         (task_id, aim_id, task_name, task_description,
          task_date_to, task_is_done, created_at, updated_at) = task
 
@@ -69,6 +81,34 @@ def check_after_tasks_not_done(tasks, current_task_id: int):
             found_current_task = True
 
     return True
+
+
+def add_task_checks(tasks, current_task_date_to):
+    '''проверяет нет ли у нового задания совпадения по времени с уже существующими задачами,
+     а также не добавляет ли пользователь задачу в промежуток, где все задачи уже выполнены'''
+    date_format = "%d.%m.%Y %H:%M"
+    current_task_date_to = datetime.strptime(current_task_date_to, date_format)
+
+    sorted_tasks = sorted(
+        tasks,
+        key=lambda task: datetime.strptime(task[4], date_format)
+    )
+
+    for i, task in enumerate(sorted_tasks):
+        (task_id, aim_id, task_name, task_description,
+         task_date_to, task_is_done, created_at, updated_at) = task
+
+        date_to = datetime.strptime(task_date_to, date_format)
+
+        if current_task_date_to == date_to:
+            return False
+
+        elif current_task_date_to < date_to and task_is_done:
+            return False
+
+
+    return True
+
 
 
 class AimWindow(QObject):
@@ -362,15 +402,33 @@ class AimWindow(QObject):
         if dialog.exec() == QDialog.DialogCode.Accepted:
             name, description, deadline = dialog.get_data()
 
-            # if self.db.aim_exists(name):
-            #     reply = QMessageBox.question(
-            #         self.window, "Похожая задача",
-            #         f"Цель с названием <{name}> уже существует.\n Всё равно создать?",
-            #         QMessageBox.Yes | QMessageBox.No,
-            #         QMessageBox.No
-            #     )
-            #     if reply != QMessageBox.Yes:
-            #         return
+            if not add_task_checks(self.db.get_tasks(self.current_aim_id), deadline):
+                QMessageBox.warning(
+                    self.window, "Ошибка при добавлении цели",
+                    f"Нельзя добавлять задачу с тем же временем, как и у существующей.\n"
+                    f"Также нельзя добавлять задачу между уже выполненными!",
+                    QMessageBox.Ok
+                )
+
+                return
+
+            format = "%d.%m.%Y %H:%M"
+            aim_data = self.db.get_aim_data(self.current_aim_id)
+            aim_deadline = datetime.strptime(
+                aim_data[4], format
+            )
+
+            task_deadline = datetime.strptime(
+                deadline, format
+            )
+
+            if task_deadline > aim_deadline:
+                QMessageBox.warning(
+                    self.window,
+                    "Ошибка",
+                    "Дедлайн задачи не может быть позже дедлайна цели."
+                )
+                return
 
             self.db.add_task(self.current_aim_id, name, description, deadline, False)
 
