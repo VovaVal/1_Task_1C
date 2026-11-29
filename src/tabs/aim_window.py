@@ -356,6 +356,32 @@ class AimWindow(QObject):
                 if reply != QMessageBox.Yes:
                     return
 
+            # проверяем нету ли задач, которые заканчиваются позже дедлайна цели
+            format = "%d.%m.%Y %H:%M"
+            aim_deadline = datetime.strptime(
+                deadline, format
+            )
+            flag_is_error = False
+
+            for task in self.db.get_tasks(self.current_aim_id):
+                (task_id, aim_id, task_name, task_description,
+                 task_date_to, task_is_done, created_at, updated_at) = task
+
+                task_deadline = datetime.strptime(
+                    task_date_to, format
+                )
+
+                if aim_deadline < task_deadline:
+                    flag_is_error = True
+
+            if flag_is_error:
+                QMessageBox.warning(
+                    self.window,
+                    "Ошибка",
+                    "Дедлайн цели не может быть позже дедлайна задач!"
+                )
+                return
+
             self.db.edit_aim(aim_id, name, deadline, description=description, phrase=phrase, status=status)
 
             data = self.db.get_aim_data(aim_id)
