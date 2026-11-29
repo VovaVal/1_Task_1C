@@ -40,7 +40,7 @@ def task_matches_filter(task, filter_text):
     return True
 
 
-def check_before_tasks_is_done(tasks, current_task_id):
+def check_before_tasks_is_done(tasks, current_task_id: int):
     '''проверяет выполнены ли прошлые задачи'''
     for task in tasks:
         (task_id, aim_id, task_name, task_description,
@@ -54,6 +54,21 @@ def check_before_tasks_is_done(tasks, current_task_id):
 
     return True
 
+
+def check_after_tasks_not_done(tasks, current_task_id: int):
+    '''проверяет не выполнены ли последующие задачи'''
+    found_current_task = False
+    for task in tasks:
+        (task_id, aim_id, task_name, task_description,
+         task_date_to, task_is_done, created_at, updated_at) = task
+
+        if found_current_task and task_is_done:
+            return False
+
+        if current_task_id == task_id:
+            found_current_task = True
+
+    return True
 
 
 class AimWindow(QObject):
@@ -393,19 +408,36 @@ class AimWindow(QObject):
             return
 
         if not check_before_tasks_is_done(tasks_data, task_id) and new_state == 1:
+            # если пользователь хочет поставить сделано в чек бокс
             self.listWidget_tasks_aims.blockSignals(True)
             try:
                 item.setCheckState(Qt.Checked if task_is_done == 1 else Qt.Unchecked)
             finally:
                 self.listWidget_tasks_aims.blockSignals(False)
 
-            reply = QMessageBox.question(
+            QMessageBox.warning(
                         self.window, "Ошибка",
                         "Нельзя отметить задачу выполненной, пока не выполнены предыдущие.",
                         QMessageBox.Ok
                     )
 
             return
+
+        elif new_state == 0:    # если пользователь хочет поставить отмену в чек бокс
+            if not check_after_tasks_not_done(tasks_data, task_id):
+                self.listWidget_tasks_aims.blockSignals(True)
+                try:
+                    item.setCheckState(Qt.Checked if task_is_done == 1 else Qt.Unchecked)
+                finally:
+                    self.listWidget_tasks_aims.blockSignals(False)
+
+                QMessageBox.warning(
+                    self.window,
+                    "Нельзя отменить выполнение",
+                    "Сначала отмените выполнение всех последующих задач."
+                )
+
+                return
 
         self.db.edit_task(
             task_id,
