@@ -40,6 +40,22 @@ def task_matches_filter(task, filter_text):
     return True
 
 
+def check_before_tasks_is_done(tasks, current_task_id):
+    '''проверяет выполнены ли прошлые задачи'''
+    for task in tasks:
+        (task_id, aim_id, task_name, task_description,
+         task_date_to, task_is_done, created_at, updated_at) = task
+
+        if current_task_id == task_id:
+            break
+
+        if not task_is_done:
+            return False
+
+    return True
+
+
+
 class AimWindow(QObject):
     goals_changed = pyqtSignal()
 
@@ -363,6 +379,7 @@ class AimWindow(QObject):
             return
 
         task = self.db.get_task(task_id)
+        tasks_data = self.db.get_tasks(self.current_aim_id)
 
         if task is None:
             return
@@ -375,7 +392,21 @@ class AimWindow(QObject):
         if new_state == task_is_done:
             return
 
-        # Сохраняем новое состояние в базе данных
+        if not check_before_tasks_is_done(tasks_data, task_id) and new_state == 1:
+            self.listWidget_tasks_aims.blockSignals(True)
+            try:
+                item.setCheckState(Qt.Checked if task_is_done == 1 else Qt.Unchecked)
+            finally:
+                self.listWidget_tasks_aims.blockSignals(False)
+
+            reply = QMessageBox.question(
+                        self.window, "Ошибка",
+                        "Нельзя отметить задачу выполненной, пока не выполнены предыдущие.",
+                        QMessageBox.Ok
+                    )
+
+            return
+
         self.db.edit_task(
             task_id,
             task_name,
@@ -384,7 +415,6 @@ class AimWindow(QObject):
             new_state
         )
 
-        # Обновляем цвет строки, не перестраивая список
         was_blocked = self.listWidget_tasks_aims.signalsBlocked()
         self.listWidget_tasks_aims.blockSignals(True)
 
@@ -398,7 +428,6 @@ class AimWindow(QObject):
         finally:
             self.listWidget_tasks_aims.blockSignals(was_blocked)
 
-        # Пересчитываем прогресс
         tasks = self.db.get_tasks(self.current_aim_id)
 
         all_tasks = len(tasks)
