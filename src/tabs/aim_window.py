@@ -48,17 +48,20 @@ def check_before_tasks_is_done(tasks, current_task_id: int):
         key=lambda task: datetime.strptime(task[4], date_format)
     )
 
+    found_current_task = False
+
     for task in sorted_tasks:
         (task_id, aim_id, task_name, task_description,
          task_date_to, task_is_done, created_at, updated_at) = task
 
         if current_task_id == task_id:
+            found_current_task = True
             break
 
         if not task_is_done:
             return False
 
-    return True
+    return found_current_task
 
 
 def check_after_tasks_not_done(tasks, current_task_id: int):
@@ -80,7 +83,7 @@ def check_after_tasks_not_done(tasks, current_task_id: int):
         if current_task_id == task_id:
             found_current_task = True
 
-    return True
+    return found_current_task
 
 
 def add_task_checks(tasks, current_task_date_to):
@@ -404,7 +407,7 @@ class AimWindow(QObject):
 
             if not add_task_checks(self.db.get_tasks(self.current_aim_id), deadline):
                 QMessageBox.warning(
-                    self.window, "Ошибка при добавлении цели",
+                    self.window, "Ошибка при добавлении задачи",
                     f"Нельзя добавлять задачу с тем же временем, как и у существующей.\n"
                     f"Также нельзя добавлять задачу между уже выполненными!",
                     QMessageBox.Ok
