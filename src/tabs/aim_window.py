@@ -6,23 +6,30 @@ from PyQt5.QtWidgets import QStackedWidget, QWidget, QLineEdit, QComboBox, QPush
 from datetime import datetime
 
 
+def parse_datetime(date):
+    formats = [
+        "%d.%m.%Y %H:%M",
+        "%Y-%m-%d %H:%M:%S"
+    ]
+
+    for date_format in formats:
+        try:
+            return datetime.strptime(date, date_format)
+        except ValueError:
+            continue
+
+    raise ValueError(f"Неизвестный формат даты: {date}")
+
+
 def is_overdue(date_to, is_done):
     if is_done:
         return False
 
-    if isinstance(date_to, str):
-        formats = [
-            "%Y-%m-%d %H:%M:%S",
-            "%d.%m.%Y %H:%M",
-        ]
-        for date_format in formats:
-            try:
-                date_to = datetime.strptime(date_to, date_format)
-                break
-            except ValueError:
-                continue
-        else:
-            return False
+    try:
+        date_to = parse_datetime(date_to)
+
+    except (ValueError, TypeError):
+        return False
 
     return date_to < datetime.now()
 
@@ -42,10 +49,9 @@ def task_matches_filter(task, filter_text):
 
 def check_before_tasks_is_done(tasks, current_task_id: int):
     '''проверяет выполнены ли прошлые задачи'''
-    date_format = "%d.%m.%Y %H:%M"
     sorted_tasks = sorted(
         tasks,
-        key=lambda task: datetime.strptime(task[4], date_format)
+        key=lambda task: parse_datetime(task[4])
     )
 
     found_current_task = False
@@ -66,10 +72,9 @@ def check_before_tasks_is_done(tasks, current_task_id: int):
 
 def check_after_tasks_not_done(tasks, current_task_id: int):
     '''проверяет не выполнены ли последующие задачи'''
-    date_format = "%d.%m.%Y %H:%M"
     sorted_tasks = sorted(
         tasks,
-        key=lambda task: datetime.strptime(task[4], date_format)
+        key=lambda task: parse_datetime(task[4])
     )
 
     found_current_task = False
@@ -89,19 +94,18 @@ def check_after_tasks_not_done(tasks, current_task_id: int):
 def add_task_checks(tasks, current_task_date_to):
     '''проверяет нет ли у нового задания совпадения по времени с уже существующими задачами,
      а также не добавляет ли пользователь задачу в промежуток, где все задачи уже выполнены'''
-    date_format = "%d.%m.%Y %H:%M"
-    current_task_date_to = datetime.strptime(current_task_date_to, date_format)
+    current_task_date_to = parse_datetime(current_task_date_to)
 
     sorted_tasks = sorted(
         tasks,
-        key=lambda task: datetime.strptime(task[4], date_format)
+        key=lambda task: parse_datetime(task[4])
     )
 
-    for i, task in enumerate(sorted_tasks):
+    for task in sorted_tasks:
         (task_id, aim_id, task_name, task_description,
          task_date_to, task_is_done, created_at, updated_at) = task
 
-        date_to = datetime.strptime(task_date_to, date_format)
+        date_to = parse_datetime(task_date_to)
 
         if current_task_date_to == date_to:
             return False
@@ -357,19 +361,14 @@ class AimWindow(QObject):
                     return
 
             # проверяем нету ли задач, которые заканчиваются позже дедлайна цели
-            format = "%d.%m.%Y %H:%M"
-            aim_deadline = datetime.strptime(
-                deadline, format
-            )
+            aim_deadline = parse_datetime(deadline)
             flag_is_error = False
 
             for task in self.db.get_tasks(self.current_aim_id):
                 (task_id, aim_id, task_name, task_description,
                  task_date_to, task_is_done, created_at, updated_at) = task
 
-                task_deadline = datetime.strptime(
-                    task_date_to, format
-                )
+                task_deadline = parse_datetime(task_date_to)
 
                 if aim_deadline < task_deadline:
                     flag_is_error = True
@@ -407,6 +406,8 @@ class AimWindow(QObject):
 
         self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
 
+        self.goals_changed.emit()
+
     def btn_delete_aim_aim_clicked(self):
         aim_id, name, description, phrase, date_to, status, created_at, updated_at = \
             self.db.get_aim_data(self.current_aim_id)
@@ -441,15 +442,10 @@ class AimWindow(QObject):
 
                 return
 
-            format = "%d.%m.%Y %H:%M"
             aim_data = self.db.get_aim_data(self.current_aim_id)
-            aim_deadline = datetime.strptime(
-                aim_data[4], format
-            )
 
-            task_deadline = datetime.strptime(
-                deadline, format
-            )
+            aim_deadline = parse_datetime(aim_data[4])
+            task_deadline = parse_datetime(deadline)
 
             if task_deadline > aim_deadline:
                 QMessageBox.warning(
