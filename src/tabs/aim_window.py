@@ -522,6 +522,22 @@ class AimWindow(QObject):
 
                 return
 
+            reply = QMessageBox.question(
+                self.window, 'Отмена выполнения задачи',
+                'Вы уверены, что хотите отменить выполнение этой задачи?',
+                QMessageBox.Yes | QMessageBox.No,
+                QMessageBox.No
+            )
+
+            if reply != QMessageBox.Yes:
+                self.listWidget_tasks_aims.blockSignals(True)
+                try:
+                    item.setCheckState(Qt.Checked if task_is_done == 1 else Qt.Unchecked)
+                finally:
+                    self.listWidget_tasks_aims.blockSignals(False)
+
+                return
+
         self.db.edit_task(
             task_id,
             task_name,
