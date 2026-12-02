@@ -1,4 +1,5 @@
 from PyQt5.QtWidgets import QMainWindow
+from pathlib import Path
 
 from src.ui.ui_main_window import Ui_MainWindow
 from src.database import Database
@@ -21,5 +22,11 @@ class Initializer:
 
         self.aims_tab.goals_changed.connect(self.main_tab.refresh)
         self.aims_tab.goals_changed.connect(self.statistics_tab.refresh)
+
+        theme_path = Path(__file__).parent.parent / 'assets' / 'themes' / 'light.qss'
+
+        with open(theme_path, encoding='utf-8') as f:
+            style = f.read()
+            self.window.setStyleSheet(style)
 
         self.ui.tabWidget.setCurrentIndex(0)  # переключить на главную вкладку
