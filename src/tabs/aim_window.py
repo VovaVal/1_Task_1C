@@ -777,7 +777,7 @@ class AddAimDialog(QDialog):
         super().__init__(parent)
 
         self.setWindowTitle('Добавить цель')
-        self.setFixedSize(300, 300)
+        self.setMinimumSize(350, 350)
 
         layout = QVBoxLayout()
 
@@ -820,7 +820,7 @@ class EditAimDialog(QDialog):
         super().__init__(parent)
 
         self.setWindowTitle('Редактировать цель')
-        self.setFixedSize(300, 300)
+        self.setMinimumSize(400, 400)
 
         layout = QVBoxLayout()
 
@@ -878,7 +878,7 @@ class AddTaskDialog(QDialog):
         super().__init__(parent)
 
         self.setWindowTitle('Добавить задачу')
-        self.setFixedSize(300, 300)
+        self.setMinimumSize(450, 450)
 
         layout = QVBoxLayout()
 
