@@ -227,6 +227,15 @@ class AimWindow(QObject):
 
     def delete_aim(self, items_list):
         '''функция удаляет цели'''
+        reply = QMessageBox.question(
+            self.window, "Удалить цель/цели",
+            f"Вы уверены, что хотите удалить цель/цели?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
+        )
+        if reply != QMessageBox.Yes:
+            return
+
         for item in items_list:
             aim_id = item.data(100)
             self.db.delete_aim(aim_id)
