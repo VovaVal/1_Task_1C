@@ -227,6 +227,14 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
             conn.commit()
 
+    def delete_task(self, task_id: int):
+        '''удаляет таску по id'''
+        with self.connect() as conn:
+            cur = conn.cursor()
+            cur.execute('''DELETE FROM task WHERE id = ?''', (task_id,))
+
+            conn.commit()
+
 
 def get_app_data_dir():
     '''возвращает путь к директории для хранения данных приложения'''

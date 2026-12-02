@@ -192,6 +192,8 @@ class AimWindow(QObject):
         self.listWidget_tasks_aims.setFocusPolicy(Qt.NoFocus)
         self.listWidget_tasks_aims.itemClicked.connect(self.on_aim_tasks_clicked)
         self.listWidget_tasks_aims.itemChanged.connect(self.on_task_checked)
+        self.listWidget_tasks_aims.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.listWidget_tasks_aims.customContextMenuRequested.connect(self.show_tasks_context_menu)  # при нажатии правой кнопкой мыши
 
         self.comboBox_tasks_filter = aim_tab.findChild(QComboBox, 'comboBox_tasks_filter')
         self.comboBox_tasks_filter.currentTextChanged.connect(self.on_combobox_tasks_filter_changed)
@@ -510,6 +512,35 @@ class AimWindow(QObject):
         elif selected == action_rename:
             self.rename_aim(item)
 
+    def show_tasks_context_menu(self, position):
+        item = self.listWidget_tasks_aims.itemAt(position)
+
+        if item is None:
+            return
+
+        context_menu = QMenu(self.window)
+
+        action_add = QAction('Добавить задачу', self.window)
+        action_copy = QAction('Копировать задачу', self.window)
+        action_edit = QAction('Редактировать задачу', self.window)
+        action_delete = QAction('Удалить задачу', self.window)
+
+        context_menu.addAction(action_add)
+        context_menu.addAction(action_copy)
+        context_menu.addAction(action_delete)
+        context_menu.addAction(action_edit)
+
+        selected = context_menu.exec(self.listWidget_tasks_aims.mapToGlobal(position))
+
+        if selected == action_add:
+            self.btn_add_task_clicked()
+        elif selected == action_copy:
+            ...
+        elif selected == action_delete:
+            self.delete_task(item.data(100))
+        elif selected == action_edit:
+            ...
+
     def on_aim_clicked(self, item):
         aim_id = item.data(100)
 
@@ -531,6 +562,23 @@ class AimWindow(QObject):
 
     def btn_back_aim_clicked(self):
         self.load_aims()
+
+    def delete_task(self, task_id: int):
+        task_data = self.db.get_task(task_id)
+
+        if task_data is None:
+            return
+
+        reply = QMessageBox.question(
+            self.window, 'Удаление задачи',
+            'Удалить данную задачу?', QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+        )
+
+        if reply != QMessageBox.Yes:
+            return
+
+        self.db.delete_task(task_id)
+        self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
 
     def update_aim_window_task(self, data):
         self.listWidget_tasks_aims.clear()
