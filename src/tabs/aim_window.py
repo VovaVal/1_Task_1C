@@ -219,8 +219,27 @@ class AimWindow(QObject):
             self.load_aims()
             self.goals_changed.emit()
 
-    def copy_aim(self):
-        ...
+    def copy_aim(self, item):
+        aim_id = item.data(100)
+
+        aim_data = self.db.get_aim_data(aim_id)
+        if aim_data is None:
+            QMessageBox.warning(
+                self.window, 'Ошибка при копированиии цели',
+                'Произошла ошибка при копировании цели.\nДанной цели в базе данных нет!',
+                QMessageBox.Ok, QMessageBox.Ok
+            )
+            return
+
+        aim_id, name, description, phrase, date_to, status, created_at, updated_at = aim_data
+        new_aim_id = self.db.add_aim(name + ' - копия', date_to, description, phrase)
+
+        tasks_list = self.db.get_tasks(aim_id)
+        for task in tasks_list:
+            task_id, aim_id, name, description, date_to, is_done, created_at, updated_at = task
+            self.db.add_task(new_aim_id, name, description, date_to, False)
+
+        self.load_aims()
 
     def cancel_aim(self, items_list):
         '''функция отменяет цели'''
@@ -413,7 +432,7 @@ class AimWindow(QObject):
         if selected == action_add:
             self.add_aim()
         elif selected == action_copy:
-            self.copy_aim()
+            self.copy_aim(item)
         elif selected == action_cancel:
             self.cancel_aim([item])
         elif selected == action_delete:
