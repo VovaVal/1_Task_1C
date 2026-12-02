@@ -594,7 +594,8 @@ class AimWindow(QObject):
         all_tasks_num = 0
         completed_tasks_num = 0
 
-        for el in self.db.get_tasks(aim_id):
+        tasks = self.db.get_tasks(aim_id)
+        for el in sorted(tasks, key=lambda task: parse_datetime(task[4])):
             (task_id, aim_id2, task_name, task_description,
              task_date_to, task_is_done, created_at_task, updated_at_task) = el
             all_tasks_num += 1
