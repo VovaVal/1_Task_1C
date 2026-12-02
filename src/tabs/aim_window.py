@@ -1,7 +1,7 @@
 from PyQt5.QtCore import pyqtSignal, QObject, QDateTime, Qt
 from PyQt5.QtGui import QBrush, QColor
 from PyQt5.QtWidgets import QStackedWidget, QWidget, QLineEdit, QComboBox, QPushButton, QDialog, QVBoxLayout, QLabel, \
-    QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget, QProgressBar, QMenu, QAction
+    QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget, QProgressBar, QMenu, QAction, QInputDialog
 
 from datetime import datetime
 
@@ -259,6 +259,48 @@ class AimWindow(QObject):
 
         self.load_aims()
 
+    def rename_aim(self, item):
+        '''переименовывает название цели'''
+        aim_id = item.data(100)
+
+        aim_data = self.db.get_aim_data(aim_id)
+        if aim_data is None:
+            QMessageBox.warning(self.window, "Ошибка", "Цель не найдена.")
+            return
+
+        old_name = aim_data[1]
+
+        new_name, ok = QInputDialog.getText(
+            self.window, 'Переименовать цель',
+            'Новое название: ', text=old_name
+        )
+
+        if not ok:
+            return
+
+        new_name = new_name.strip()
+
+        if not new_name:
+            QMessageBox.warning(self.window, "Ошибка", "Название не может быть пустым.")
+            return
+
+        elif new_name != old_name:
+            if self.db.aim_exists(new_name, exclude_id=aim_id):
+                reply = QMessageBox.question(
+                    self.window, "Похожая цель",
+                    f"Цель с названием <{new_name}> уже существует.\n Всё равно переименовать?",
+                    QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+                )
+
+                if reply != QMessageBox.Yes:
+                    return
+
+            aim_id_db, name, description, phrase, date_to, status, created_at, updated_at = aim_data
+            self.db.edit_aim(aim_id, new_name, date_to,
+                             description=description, phrase=phrase, status=status)
+
+        self.load_aims()
+
     def load_aims(self):
         self.listWidget_aims.clear()
 
@@ -293,6 +335,8 @@ class AimWindow(QObject):
             item.setData(100, aim_id)
 
         self.aim_stacked.setCurrentIndex(0)
+
+        self.goals_changed.emit()
 
     def on_combobox_aim_status_changed(self, text):
         self.load_aims()
@@ -333,6 +377,8 @@ class AimWindow(QObject):
             self.cancel_aim([item])
         elif selected == action_delete:
             self.delete_aim([item])
+        elif selected == action_rename:
+            self.rename_aim(item)
 
     def on_aim_clicked(self, item):
         aim_id = item.data(100)
@@ -397,6 +443,8 @@ class AimWindow(QObject):
         self.progressBar_aim.setValue(value)
 
         self.aim_stacked.setCurrentIndex(1)
+
+        self.goals_changed.emit()
 
     def btn_edit_aim_aim_clicked(self):
         data = self.db.get_aim_data(self.current_aim_id)
