@@ -1,7 +1,7 @@
 from PyQt5.QtCore import pyqtSignal, QObject, QDateTime, Qt
 from PyQt5.QtGui import QBrush, QColor
 from PyQt5.QtWidgets import QStackedWidget, QWidget, QLineEdit, QComboBox, QPushButton, QDialog, QVBoxLayout, QLabel, \
-    QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget, QProgressBar
+    QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget, QProgressBar, QMenu, QAction
 
 from datetime import datetime
 
@@ -160,7 +160,9 @@ class AimWindow(QObject):
         self.listWidget_aims = aim_tab.findChild(QListWidget, 'listWidget_aims')
         self.listWidget_aims.setSelectionMode(QListWidget.NoSelection)
         self.listWidget_aims.setFocusPolicy(Qt.NoFocus)
-        self.listWidget_aims.itemClicked.connect(self.on_aim_clicked)
+        self.listWidget_aims.itemClicked.connect(self.on_aim_clicked)  # при нажатии левой кнопкой мыши
+        self.listWidget_aims.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.listWidget_aims.customContextMenuRequested.connect(self.show_aims_context_menu)  # при нажатии правой кнопкой мыши
 
         self.label_aim = aim_tab.findChild(QLabel, 'label_aim')
         self.label_description = aim_tab.findChild(QLabel, 'label_description')
@@ -223,8 +225,13 @@ class AimWindow(QObject):
     def cancel_aim(self):
         ...
 
-    def delete_aim(self):
-        ...
+    def delete_aim(self, items_list):
+        '''функция удаляет цели'''
+        for item in items_list:
+            aim_id = item.data(100)
+            self.db.delete_aim(aim_id)
+
+        self.load_aims()
 
     def load_aims(self):
         self.listWidget_aims.clear()
@@ -269,6 +276,37 @@ class AimWindow(QObject):
 
     def search_aim_func(self, text):
         self.load_aims()
+
+    def show_aims_context_menu(self, position):
+        item = self.listWidget_aims.itemAt(position)
+
+        if item is None:
+            return
+
+        context_menu = QMenu(self.window)
+
+        action_add = QAction('Добавить цель', self.window)
+        action_copy = QAction('Копировать цель', self.window)
+        action_cancel = QAction('Отменить цель', self.window)
+        action_delete = QAction('Удалить цель', self.window)
+        action_rename = QAction('Переименовать цель', self.window)
+
+        context_menu.addAction(action_add)
+        context_menu.addAction(action_copy)
+        context_menu.addAction(action_cancel)
+        context_menu.addAction(action_delete)
+        context_menu.addAction(action_rename)
+
+        selected = context_menu.exec(self.listWidget_aims.mapToGlobal(position))
+
+        if selected == action_add:
+            self.add_aim()
+        elif selected == action_copy:
+            self.copy_aim()
+        elif selected == action_cancel:
+            self.cancel_aim()
+        elif selected == action_delete:
+            self.delete_aim([item])
 
     def on_aim_clicked(self, item):
         aim_id = item.data(100)
