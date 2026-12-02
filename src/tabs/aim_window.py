@@ -7,9 +7,13 @@ from datetime import datetime
 
 
 def parse_datetime(date):
+    if isinstance(date, datetime):
+        return date
+
     formats = [
         "%d.%m.%Y %H:%M",
-        "%Y-%m-%d %H:%M:%S"
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d %H:%M",
     ]
 
     for date_format in formats:
@@ -461,7 +465,20 @@ class AimWindow(QObject):
 
         search_line_text = self.search_aim.text().strip('\n').strip().lower()
 
-        for aim_id, name in self.db.get_aims_list(status, sort, search_line_text):
+        data = self.db.get_aims_list(status, sort, search_line_text)
+        # if sort == 'дата_ближние':
+        #     data = sorted(
+        #         data,
+        #         key=lambda task: parse_datetime(task[4])
+        #     )
+        # elif sort == 'дата_дальние':
+        #     data = sorted(
+        #         data,
+        #         key=lambda task: parse_datetime(task[4]),
+        #         reverse=True
+        #     )
+
+        for aim_id, name in data:
             self.listWidget_aims.addItem(name)
             item = self.listWidget_aims.item(self.listWidget_aims.count() - 1)
             item.setData(100, aim_id)

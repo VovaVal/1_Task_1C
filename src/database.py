@@ -129,33 +129,26 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
         with self.connect() as conn:
             cur = conn.cursor()
 
-            query = 'SELECT id, name FROM aim'
+            query = 'SELECT id, name, date_to FROM aim'
             params = []
 
             if status != 'Все':
                 query += ' WHERE status = ?'
                 params.append(status)
 
-            match sort_by:
-                case 'алфавит':
-                    query += ' ORDER BY name COLLATE NOCASE ASC'
-
-                case 'дата_ближние':
-                    query += ' ORDER BY date_to ASC'
-
-                case 'дата_дальние':
-                    query += ' ORDER BY date_to DESC'
-
             cur.execute(query, params)
 
             aims = cur.fetchall()
             if sort_by == 'алфавит':
-                return [(aim_id, aim_name) for aim_id, aim_name in sorted(
+                return [(aim_id, aim_name) for aim_id, aim_name, date_to in sorted(
                     aims,
                     key=lambda aim: self.sort_russian(aim[1])
                 ) if search_text.lower() in aim_name.lower()]
 
-            return [(aim_id, aim_name) for aim_id, aim_name in aims if search_text.lower() in aim_name.lower()]
+            return [(aim_id, aim_name) for aim_id, aim_name, date_to in sorted(aims,
+                          key=lambda task: parse_datetime(task[-1]),
+                          reverse=False if sort_by == 'дата_ближние' else True)
+                    if search_text.lower() in aim_name.lower()]
 
     def get_aim_data(self, aim_id: int):
         '''получить все данные о конкретной цели по id'''
@@ -204,9 +197,9 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
         '''получить все задачи цели'''
         with self.connect() as conn:
             cur = conn.cursor()
-            cur.execute('''SELECT * FROM task WHERE aim_id = ? ORDER BY date_to''', (aim_id,))
+            cur.execute('''SELECT * FROM task WHERE aim_id = ?''', (aim_id,))
 
-            return cur.fetchall()
+            return sorted(cur.fetchall(), key=lambda task: parse_datetime(task[4]))
 
     def get_task(self, task_id: int):
         '''получить задачу по id'''
@@ -250,3 +243,22 @@ def get_resource_path(relative_path):
     if hasattr(sys, "_MEIPASS"):
         return Path(sys._MEIPASS) / relative_path
     return Path(__file__).parent / relative_path
+
+
+def parse_datetime(date):
+    if isinstance(date, datetime):
+        return date
+
+    formats = [
+        "%d.%m.%Y %H:%M",
+        "%Y-%m-%d %H:%M:%S",
+        "%Y-%m-%d %H:%M",
+    ]
+
+    for date_format in formats:
+        try:
+            return datetime.strptime(date, date_format)
+        except ValueError:
+            continue
+
+    raise ValueError(f"Неизвестный формат даты: {date}")
