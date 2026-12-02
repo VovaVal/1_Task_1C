@@ -173,6 +173,7 @@ class AimWindow(QObject):
         self.btn_back_aim.clicked.connect(self.btn_back_aim_clicked)
 
         self.btn_copy_aim_aim = aim_tab.findChild(QPushButton, 'btn_copy_aim_aim')
+        self.btn_copy_aim_aim.clicked.connect(self.copy_aim_aim)
         self.btn_edit_aim_aim = aim_tab.findChild(QPushButton, 'btn_edit_aim_aim')
         self.btn_edit_aim_aim.clicked.connect(self.btn_edit_aim_aim_clicked)
         self.btn_cancel_aim_aim = aim_tab.findChild(QPushButton, 'btn_cancel_aim_aim')
@@ -241,6 +242,40 @@ class AimWindow(QObject):
 
         self.load_aims()
 
+        QMessageBox.information(
+            self.window, 'Копия создана',
+            'Копия цели была удачна создана!',
+            QMessageBox.Ok, QMessageBox.Ok
+        )
+
+    def copy_aim_aim(self):
+        aim_id = self.current_aim_id
+
+        aim_data = self.db.get_aim_data(aim_id)
+        if aim_data is None:
+            QMessageBox.warning(
+                self.window, 'Ошибка при копированиии цели',
+                'Произошла ошибка при копировании цели.\nДанной цели в базе данных нет!',
+                QMessageBox.Ok, QMessageBox.Ok
+            )
+            return
+
+        aim_id, name, description, phrase, date_to, status, created_at, updated_at = aim_data
+        new_aim_id = self.db.add_aim(name + ' - копия', date_to, description, phrase)
+
+        tasks_list = self.db.get_tasks(aim_id)
+        for task in tasks_list:
+            task_id, aim_id, name, description, date_to, is_done, created_at, updated_at = task
+            self.db.add_task(new_aim_id, name, description, date_to, False)
+
+        self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
+
+        QMessageBox.information(
+            self.window, 'Копия создана',
+            'Копия цели была удачна создана!',
+            QMessageBox.Ok, QMessageBox.Ok
+        )
+
     def copy_aim_dialog(self):
         aim_data = self.db.get_all_aim()
 
@@ -269,6 +304,12 @@ class AimWindow(QObject):
                     self.db.add_task(new_aim_id, name, description, date_to, False)
 
         self.load_aims()
+
+        QMessageBox.information(
+            self.window, 'Копия создана',
+            'Копия цели была удачна создана!',
+            QMessageBox.Ok, QMessageBox.Ok
+        )
 
     def cancel_aim(self, items_list):
         '''функция отменяет цели'''
