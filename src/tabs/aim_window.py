@@ -154,7 +154,7 @@ class AimWindow(QObject):
 
         self.btn_add_aim.clicked.connect(self.add_aim)
         self.btn_copy_aim.clicked.connect(self.copy_aim)
-        self.btn_cancel_aim.clicked.connect(self.cancel_aim)
+        self.btn_cancel_aim.clicked.connect(self.cancel_aim_dialog)
         self.btn_delete_aim.clicked.connect(self.delete_aim_dialog)
 
         self.listWidget_aims = aim_tab.findChild(QListWidget, 'listWidget_aims')
@@ -242,6 +242,28 @@ class AimWindow(QObject):
 
         self.load_aims()
 
+    def cancel_aim_dialog(self):
+        aim_data = self.db.get_all_aim()
+
+        if aim_data is None:
+            QMessageBox.information(
+                self.window, 'Нет целей', 'Нет целей для отмены'
+            )
+            return
+
+        dialog = AimsDialog(aim_data, 'Отмена целей', 'Выберите цель/цели для отмены:', self.window)
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            selected_ids = dialog.get_selected_aim_ids()
+
+            for aim_id in selected_ids:
+                aim_id, name, description, phrase, date_to, status, created_at, updated_at = self.db.get_aim_data(aim_id)
+                status = 'Отменена'
+
+                self.db.edit_aim(aim_id, name, date_to, description, phrase, status)
+
+        self.load_aims()
+
     def delete_aim(self, items_list):
         '''функция удаляет цели'''
         reply = QMessageBox.question(
@@ -268,7 +290,7 @@ class AimWindow(QObject):
             )
             return
 
-        dialog = DeleteAimsDialog(aim_data, self.window)
+        dialog = AimsDialog(aim_data, 'Удаление целей', 'Выберите цель/цели для удаления:', self.window)
 
         if dialog.exec() == QDialog.DialogCode.Accepted:
             selected_ids = dialog.get_selected_aim_ids()
@@ -851,24 +873,23 @@ class AddTaskDialog(QDialog):
                 self.date_time_edit.text().strip())
 
 
-class DeleteAimsDialog(QDialog):
-    def __init__(self, aims_data, parent=None):
+class AimsDialog(QDialog):
+    def __init__(self, aims_data, window_title: str, label_text: str, parent=None):
         super().__init__(parent)
 
-        self.setWindowTitle("Удаление целей")
+        self.setWindowTitle(window_title)
         self.resize(400, 300)
         self.setMinimumWidth(400)
         self.setMinimumHeight(300)
 
         layout = QVBoxLayout()
-        layout.addWidget(QLabel("Выберите цель/цели для удаления:"))
+        layout.addWidget(QLabel(label_text))
 
         self.list_widget = QListWidget()
         self.list_widget.setSpacing(2)
         self.list_widget.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.list_widget.setSelectionMode(QListWidget.SelectionMode.MultiSelection)
         for aim_data in aims_data:
-            print(aim_data)
             aim_id, name, description, phrase, date_to, status, created_at, updated_at = aim_data
             item = self.list_widget.addItem(name)
             self.list_widget.item(self.list_widget.count() - 1).setData(100, aim_id)
