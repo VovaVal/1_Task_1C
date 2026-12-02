@@ -222,8 +222,25 @@ class AimWindow(QObject):
     def copy_aim(self):
         ...
 
-    def cancel_aim(self):
-        ...
+    def cancel_aim(self, items_list):
+        '''функция отменяет цели'''
+        reply = QMessageBox.question(
+            self.window, "Отменить цель/цели",
+            f"Вы уверены, что хотите отменить выполнение цель/цели?",
+            QMessageBox.Yes | QMessageBox.No,
+            QMessageBox.No
+        )
+        if reply != QMessageBox.Yes:
+            return
+
+        for item in items_list:
+            aim_id = item.data(100)
+            aim_id, name, description, phrase, date_to, status, created_at, updated_at = self.db.get_aim_data(aim_id)
+            status = 'Отменена'
+
+            self.db.edit_aim(aim_id, name, date_to, description, phrase, status)
+
+        self.load_aims()
 
     def delete_aim(self, items_list):
         '''функция удаляет цели'''
@@ -313,7 +330,7 @@ class AimWindow(QObject):
         elif selected == action_copy:
             self.copy_aim()
         elif selected == action_cancel:
-            self.cancel_aim()
+            self.cancel_aim([item])
         elif selected == action_delete:
             self.delete_aim([item])
 
