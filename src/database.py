@@ -170,6 +170,17 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
                 print(e)
                 return None
 
+    def get_all_aim(self):
+        with self.connect() as conn:
+            cur = conn.cursor()
+            try:
+                cur.execute('''SELECT * FROM aim''')
+                return cur.fetchall()
+
+            except Exception as e:
+                print(e)
+                return None
+
     def delete_aim(self, aim_id: int):
         with self.connect() as conn:
             cur = conn.cursor()

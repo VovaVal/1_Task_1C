@@ -155,7 +155,7 @@ class AimWindow(QObject):
         self.btn_add_aim.clicked.connect(self.add_aim)
         self.btn_copy_aim.clicked.connect(self.copy_aim)
         self.btn_cancel_aim.clicked.connect(self.cancel_aim)
-        self.btn_delete_aim.clicked.connect(self.delete_aim)
+        self.btn_delete_aim.clicked.connect(self.delete_aim_dialog)
 
         self.listWidget_aims = aim_tab.findChild(QListWidget, 'listWidget_aims')
         self.listWidget_aims.setSelectionMode(QListWidget.NoSelection)
@@ -256,6 +256,25 @@ class AimWindow(QObject):
         for item in items_list:
             aim_id = item.data(100)
             self.db.delete_aim(aim_id)
+
+        self.load_aims()
+
+    def delete_aim_dialog(self):
+        aim_data = self.db.get_all_aim()
+
+        if aim_data is None:
+            QMessageBox.information(
+                self.window, 'Нет целей', 'Нет целей для удаления'
+            )
+            return
+
+        dialog = DeleteAimsDialog(aim_data, self.window)
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            selected_ids = dialog.get_selected_aim_ids()
+
+            for aim_id in selected_ids:
+                self.db.delete_aim(aim_id)
 
         self.load_aims()
 
@@ -830,3 +849,42 @@ class AddTaskDialog(QDialog):
     def get_data(self):
         return (self.name_edit.text().strip(), self.description_edit.text().strip(),
                 self.date_time_edit.text().strip())
+
+
+class DeleteAimsDialog(QDialog):
+    def __init__(self, aims_data, parent=None):
+        super().__init__(parent)
+
+        self.setWindowTitle("Удаление целей")
+        self.resize(400, 300)
+        self.setMinimumWidth(400)
+        self.setMinimumHeight(300)
+
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel("Выберите цель/цели для удаления:"))
+
+        self.list_widget = QListWidget()
+        self.list_widget.setSpacing(2)
+        self.list_widget.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.list_widget.setSelectionMode(QListWidget.SelectionMode.MultiSelection)
+        for aim_data in aims_data:
+            print(aim_data)
+            aim_id, name, description, phrase, date_to, status, created_at, updated_at = aim_data
+            item = self.list_widget.addItem(name)
+            self.list_widget.item(self.list_widget.count() - 1).setData(100, aim_id)
+
+        layout.addWidget(self.list_widget)
+
+        button_box = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        button_box.accepted.connect(self.accept)
+        button_box.rejected.connect(self.reject)
+        layout.addWidget(button_box)
+
+        self.setLayout(layout)
+
+    def get_selected_aim_ids(self):
+        """Возвращает список ID выбранных модулей"""
+        selected_items = self.list_widget.selectedItems()
+        return [item.data(100) for item in selected_items]
