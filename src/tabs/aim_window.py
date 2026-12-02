@@ -153,7 +153,7 @@ class AimWindow(QObject):
         self.btn_delete_aim = aim_tab.findChild(QPushButton, 'btn_delete_aim')
 
         self.btn_add_aim.clicked.connect(self.add_aim)
-        self.btn_copy_aim.clicked.connect(self.copy_aim)
+        self.btn_copy_aim.clicked.connect(self.copy_aim_dialog)
         self.btn_cancel_aim.clicked.connect(self.cancel_aim_dialog)
         self.btn_delete_aim.clicked.connect(self.delete_aim_dialog)
 
@@ -238,6 +238,35 @@ class AimWindow(QObject):
         for task in tasks_list:
             task_id, aim_id, name, description, date_to, is_done, created_at, updated_at = task
             self.db.add_task(new_aim_id, name, description, date_to, False)
+
+        self.load_aims()
+
+    def copy_aim_dialog(self):
+        aim_data = self.db.get_all_aim()
+
+        if aim_data is None:
+            QMessageBox.information(
+                self.window, 'Нет целей', 'Произошла ошибка при получении цели'
+            )
+            return
+
+        dialog = AimsDialog(aim_data, 'Копирование цели', 'Выберите цель для копирования(одну):',
+                            self.window, True)
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            selected_ids = dialog.get_selected_aim_ids()
+
+            for aim_id in selected_ids:
+                aim_id, name, description, phrase, date_to, status, created_at, updated_at = self.db.get_aim_data(
+                    aim_id)
+                status = 'Отменена'
+
+                new_aim_id = self.db.add_aim(name + ' - копия', date_to, description, phrase)
+
+                tasks_list = self.db.get_tasks(aim_id)
+                for task in tasks_list:
+                    task_id, aim_id, name, description, date_to, is_done, created_at, updated_at = task
+                    self.db.add_task(new_aim_id, name, description, date_to, False)
 
         self.load_aims()
 
@@ -893,7 +922,7 @@ class AddTaskDialog(QDialog):
 
 
 class AimsDialog(QDialog):
-    def __init__(self, aims_data, window_title: str, label_text: str, parent=None):
+    def __init__(self, aims_data, window_title: str, label_text: str, parent=None, is_only_one=False):
         super().__init__(parent)
 
         self.setWindowTitle(window_title)
@@ -907,7 +936,11 @@ class AimsDialog(QDialog):
         self.list_widget = QListWidget()
         self.list_widget.setSpacing(2)
         self.list_widget.setFocusPolicy(Qt.FocusPolicy.NoFocus)
-        self.list_widget.setSelectionMode(QListWidget.SelectionMode.MultiSelection)
+        if is_only_one:
+            self.list_widget.setSelectionMode(QListWidget.SelectionMode.SingleSelection)
+        else:
+            self.list_widget.setSelectionMode(QListWidget.SelectionMode.MultiSelection)
+
         for aim_data in aims_data:
             aim_id, name, description, phrase, date_to, status, created_at, updated_at = aim_data
             item = self.list_widget.addItem(name)
