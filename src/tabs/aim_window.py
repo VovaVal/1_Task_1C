@@ -738,7 +738,7 @@ class AimWindow(QObject):
         self.goals_changed.emit()
 
     def btn_add_task_clicked(self):
-        dialog = AddTaskDialog(self.window)
+        dialog = AddTaskDialog(parent=self.window)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             name, description, deadline = dialog.get_data()
 
@@ -774,8 +774,9 @@ class AimWindow(QObject):
 
     def edit_task_dialog(self, task_id: int):
         data = self.db.get_task(task_id)
+        aim_data = self.db.get_aim_data(self.current_aim_id)
 
-        if data is None:
+        if data is None or aim_data is None:
             QMessageBox.information(
                 self.window, 'Ошибка при редактировании задачи',
                 'К сожалению, произошла ошибка при редактировании задачи.\nЗадачи нет в базе данных.',
@@ -785,23 +786,11 @@ class AimWindow(QObject):
             return
 
         task_id, aim_id, name, description, date_to, is_done, created_at, updated_at = data
-        dialog = AddTaskAimDialog(name, description, date_to, parent_window=self.window)
+        aim_id_, aim_name, aim_description, aim_phrase, deadline, aim_status, aim_created_at, aim_updated_at = aim_data
+        dialog = AddTaskAimDialog(name, description, date_to, deadline, parent_window=self.window)
 
         if dialog.exec() == QDialog.DialogCode.Accepted:
             new_name, new_description, new_date_to = dialog.get_data()
-
-            aim_data = self.db.get_aim_data(self.current_aim_id)
-
-            aim_deadline = parse_datetime(aim_data[4])
-            task_deadline = parse_datetime(new_date_to)
-
-            if task_deadline > aim_deadline:
-                QMessageBox.warning(
-                    self.window,
-                    "Ошибка",
-                    "Дедлайн задачи не может быть позже дедлайна цели."
-                )
-                return
 
             self.db.edit_task(task_id, new_name.strip(), new_description.strip(), new_date_to, is_done)
 
@@ -1019,8 +1008,11 @@ class EditAimDialog(QDialog):
 
 
 class AddTaskDialog(QDialog):
-    def __init__(self, parent=None):
+    def __init__(self, deadline=None, parent=None):
         super().__init__(parent)
+
+        self.deadline = deadline
+        self.window_parent = parent
 
         self.setWindowTitle('Добавить задачу')
         self.setMinimumSize(450, 450)
@@ -1059,6 +1051,24 @@ class AddTaskDialog(QDialog):
             QMessageBox.warning(self, "Ошибка", "Введите название задачи.")
             return
 
+        if self.deadline is not None:
+            deadline = QDateTime.fromString(self.deadline, "yyyy-MM-dd HH:mm:ss")
+            if not deadline.isValid():
+                deadline = QDateTime.fromString(self.deadline, "dd.MM.yyyy HH:mm")
+
+            date = QDateTime.fromString(self.date_time_edit.text().strip(), "yyyy-MM-dd HH:mm:ss")
+            if not date.isValid():
+                date = QDateTime.fromString(self.date_time_edit.text().strip(), "dd.MM.yyyy HH:mm")
+
+            if date > deadline:
+                QMessageBox.warning(
+                    self.window_parent, 'Ошибка',
+                    'Дедлайн задачи не может быть позже дедлайна цели.',
+                    QMessageBox.Ok, QMessageBox.Ok
+                )
+
+                return
+
         super().accept()
 
     def get_data(self):
@@ -1067,8 +1077,8 @@ class AddTaskDialog(QDialog):
 
 
 class AddTaskAimDialog(AddTaskDialog):
-    def __init__(self, task_name: str, task_description: str, date_to, parent_window=None):
-        super().__init__(parent_window)
+    def __init__(self, task_name: str, task_description: str, date_to, deadline, parent_window=None):
+        super().__init__(deadline=deadline, parent=parent_window)
 
         self.setWindowTitle('Редактирование задачи')
 
