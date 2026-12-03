@@ -558,7 +558,7 @@ class AimWindow(QObject):
         elif selected == action_delete:
             self.delete_task(item.data(100))
         elif selected == action_edit:
-            ...
+            self.edit_task_dialog(item.data(100))
 
     def on_aim_clicked(self, item):
         aim_id = item.data(100)
@@ -771,6 +771,29 @@ class AimWindow(QObject):
             self.update_aim_window_task(data)
 
             self.goals_changed.emit()
+
+    def edit_task_dialog(self, task_id: int):
+        data = self.db.get_task(task_id)
+
+        if data is None:
+            QMessageBox.information(
+                self.window, 'Ошибка при редактировании задачи',
+                'К сожалению, произошла ошибка при редактировании задачи.\nЗадачи нет в базе данных.',
+                QMessageBox.Ok, QMessageBox.Ok
+            )
+
+            return
+
+        task_id, aim_id, name, description, date_to, is_done, created_at, updated_at = data
+        dialog = AddTaskAimDialog(name, description, date_to, parent_window=self.window)
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            new_name, new_description, new_date_to = dialog.get_data()
+
+            self.db.edit_task(task_id, new_name.strip(), new_description.strip(), new_date_to, is_done)
+
+        self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
+
 
     def on_aim_tasks_clicked(self, item):
         task_id = item.data(100)
@@ -1028,6 +1051,21 @@ class AddTaskDialog(QDialog):
     def get_data(self):
         return (self.name_edit.text().strip(), self.description_edit.text().strip(),
                 self.date_time_edit.text().strip())
+
+
+class AddTaskAimDialog(AddTaskDialog):
+    def __init__(self, task_name: str, task_description: str, date_to, parent_window=None):
+        super().__init__(parent_window)
+
+        self.setWindowTitle('Редактирование задачи')
+
+        self.name_edit.setText(task_name)
+        self.description_edit.setText(task_description)
+
+        date = QDateTime.fromString(date_to, "yyyy-MM-dd HH:mm:ss")
+        if not date.isValid():
+            date = QDateTime.fromString(date_to, "dd.MM.yyyy HH:mm")
+        self.date_time_edit.setDateTime(date)
 
 
 class AimsDialog(QDialog):
