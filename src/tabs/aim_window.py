@@ -790,6 +790,19 @@ class AimWindow(QObject):
         if dialog.exec() == QDialog.DialogCode.Accepted:
             new_name, new_description, new_date_to = dialog.get_data()
 
+            aim_data = self.db.get_aim_data(self.current_aim_id)
+
+            aim_deadline = parse_datetime(aim_data[4])
+            task_deadline = parse_datetime(new_date_to)
+
+            if task_deadline > aim_deadline:
+                QMessageBox.warning(
+                    self.window,
+                    "Ошибка",
+                    "Дедлайн задачи не может быть позже дедлайна цели."
+                )
+                return
+
             self.db.edit_task(task_id, new_name.strip(), new_description.strip(), new_date_to, is_done)
 
         self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
