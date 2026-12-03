@@ -117,7 +117,6 @@ def add_task_checks(tasks, current_task_date_to):
         elif current_task_date_to < date_to and task_is_done:
             return False
 
-
     return True
 
 
@@ -738,7 +737,18 @@ class AimWindow(QObject):
         self.goals_changed.emit()
 
     def btn_add_task_clicked(self):
-        dialog = AddTaskDialog(parent=self.window)
+        aim_data = self.db.get_aim_data(self.current_aim_id)
+
+        if aim_data is None:
+            QMessageBox.information(
+                self.window, 'Ошибка при добавлении задачи',
+                'К сожалению, произошла ошибка при добавлении задачи.\nЦели нет в базе данных.',
+                QMessageBox.Ok, QMessageBox.Ok
+            )
+            return
+
+        aim_id, aim_name, aim_description, aim_phrase, deadline, aim_status, aim_created_at, aim_updated_at = aim_data
+        dialog = AddTaskDialog(deadline=deadline, parent=self.window)
         if dialog.exec() == QDialog.DialogCode.Accepted:
             name, description, deadline = dialog.get_data()
 
@@ -750,19 +760,6 @@ class AimWindow(QObject):
                     QMessageBox.Ok
                 )
 
-                return
-
-            aim_data = self.db.get_aim_data(self.current_aim_id)
-
-            aim_deadline = parse_datetime(aim_data[4])
-            task_deadline = parse_datetime(deadline)
-
-            if task_deadline > aim_deadline:
-                QMessageBox.warning(
-                    self.window,
-                    "Ошибка",
-                    "Дедлайн задачи не может быть позже дедлайна цели."
-                )
                 return
 
             self.db.add_task(self.current_aim_id, name, description, deadline, False)
@@ -791,6 +788,16 @@ class AimWindow(QObject):
 
         if dialog.exec() == QDialog.DialogCode.Accepted:
             new_name, new_description, new_date_to = dialog.get_data()
+
+            if not add_task_checks(self.db.get_tasks(self.current_aim_id, exclude_id=task_id), new_date_to):
+                QMessageBox.warning(
+                    self.window, "Ошибка при редактировании задачи",
+                    f"Нельзя добавлять задачу с тем же временем, как и у существующей.\n"
+                    f"Также нельзя добавлять задачу между уже выполненными!",
+                    QMessageBox.Ok
+                )
+
+                return
 
             self.db.edit_task(task_id, new_name.strip(), new_description.strip(), new_date_to, is_done)
 

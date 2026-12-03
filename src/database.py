@@ -193,11 +193,14 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             conn.commit()
             return cur.lastrowid
 
-    def get_tasks(self, aim_id: int):
+    def get_tasks(self, aim_id: int, exclude_id: int=None):
         '''получить все задачи цели'''
         with self.connect() as conn:
             cur = conn.cursor()
-            cur.execute('''SELECT * FROM task WHERE aim_id = ?''', (aim_id,))
+            if exclude_id is None:
+                cur.execute('''SELECT * FROM task WHERE aim_id = ?''', (aim_id,))
+            else:
+                cur.execute('''SELECT * FROM task WHERE aim_id = ? AND id != ?''', (aim_id, exclude_id,))
 
             return sorted(cur.fetchall(), key=lambda task: parse_datetime(task[4]))
 
