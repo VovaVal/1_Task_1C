@@ -300,7 +300,6 @@ class AimWindow(QObject):
             for aim_id in selected_ids:
                 aim_id, name, description, phrase, date_to, status, created_at, updated_at = self.db.get_aim_data(
                     aim_id)
-                status = 'Отменена'
 
                 new_aim_id = self.db.add_aim(name + ' - копия', date_to, description, phrase)
 
@@ -308,6 +307,9 @@ class AimWindow(QObject):
                 for task in tasks_list:
                     task_id, aim_id, name, description, date_to, is_done, created_at, updated_at = task
                     self.db.add_task(new_aim_id, name, description, date_to, False)
+
+        else:
+            return
 
         self.load_aims()
 
