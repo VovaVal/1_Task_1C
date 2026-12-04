@@ -120,6 +120,44 @@ def add_task_checks(tasks, current_task_date_to):
     return True
 
 
+def edit_task_check(tasks, current_task_id: int, new_date_to):
+    current_task_date_to = parse_datetime(new_date_to)
+
+    sorted_tasks = sorted(
+        tasks,
+        key=lambda task: parse_datetime(task[4])
+    )
+
+    found_current_task_id = False
+    prev_date_to = next_date_to = None
+
+    for task in sorted_tasks:
+        (task_id, aim_id, task_name, task_description,
+         task_date_to, task_is_done, created_at, updated_at) = task
+
+        date_to = parse_datetime(task_date_to)
+
+        if task_id == current_task_id:
+            found_current_task_id = True
+            continue
+
+        elif not found_current_task_id:
+            prev_date_to = date_to
+
+        elif next_date_to is None:
+            next_date_to = date_to
+
+    if not found_current_task_id:
+        return False
+
+    if prev_date_to is None:    # если вообще нет задач ещё
+        return True
+
+    elif next_date_to is None:   # если есть первая задача, но нет следующей после редактируемой задачи(она последняя)
+        return prev_date_to < current_task_date_to
+
+    return (current_task_date_to > prev_date_to) and (current_task_date_to < next_date_to)
+
 
 class AimWindow(QObject):
     goals_changed = pyqtSignal()
@@ -790,7 +828,7 @@ class AimWindow(QObject):
         if dialog.exec() == QDialog.DialogCode.Accepted:
             new_name, new_description, new_date_to = dialog.get_data()
 
-            if not add_task_checks(self.db.get_tasks(self.current_aim_id, exclude_id=task_id), new_date_to):
+            if not edit_task_check(self.db.get_tasks(self.current_aim_id), task_id, new_date_to):
                 QMessageBox.warning(
                     self.window, "Ошибка при редактировании задачи",
                     f"Нельзя добавлять задачу с тем же временем, как и у существующей.\n"
