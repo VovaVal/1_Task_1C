@@ -48,7 +48,7 @@ QListWidget::item:selected {
                 color: white;
             }
 QListWidget::item:hover {
-        background-color: #28EDCB;
+        background-color: #2bd9d0;
         color: white;
     }
 
