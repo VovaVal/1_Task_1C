@@ -188,6 +188,7 @@ class AimWindow(QObject):
         self.btn_add_task.clicked.connect(self.btn_add_task_clicked)
         self.btn_copy_task = aim_tab.findChild(QPushButton, 'btn_copy_task')
         self.btn_edit_task = aim_tab.findChild(QPushButton, 'btn_edit_task')
+        self.btn_edit_task.clicked.connect(self.edit_task_dialog_window)
         self.btn_delete_task = aim_tab.findChild(QPushButton, 'btn_delete_task')
 
         self.listWidget_tasks_aims = aim_tab.findChild(QListWidget, 'listWidget_tasks_aims')
@@ -803,6 +804,22 @@ class AimWindow(QObject):
 
         self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
 
+    def edit_task_dialog_window(self):
+        task_data = self.db.get_tasks(self.current_aim_id)
+
+        if task_data is None:
+            QMessageBox.information(
+                self.window, 'Нет задач', 'Нет задач для редактирования'
+            )
+            return
+
+        dialog = TasksDialog(task_data, 'Выбор цели для редактирования',
+                             'Выберите задачу для редактирования:', parent=self.window, is_only_one=True)
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            selected_id = dialog.get_selected_task_ids()[0]
+
+            self.edit_task_dialog(selected_id)
 
     def on_aim_tasks_clicked(self, item):
         task_id = item.data(100)
@@ -1135,6 +1152,48 @@ class AimsDialog(QDialog):
         self.setLayout(layout)
 
     def get_selected_aim_ids(self):
+        """Возвращает список ID выбранных модулей"""
+        selected_items = self.list_widget.selectedItems()
+        return [item.data(100) for item in selected_items]
+
+
+class TasksDialog(QDialog):
+    def __init__(self, tasks_data, window_title: str, label_text: str, parent=None, is_only_one=False):
+        super().__init__(parent)
+
+        self.setWindowTitle(window_title)
+        self.resize(400, 300)
+        self.setMinimumWidth(400)
+        self.setMinimumHeight(300)
+
+        layout = QVBoxLayout()
+        layout.addWidget(QLabel(label_text))
+
+        self.list_widget = QListWidget()
+        self.list_widget.setSpacing(2)
+        self.list_widget.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        if is_only_one:
+            self.list_widget.setSelectionMode(QListWidget.SelectionMode.SingleSelection)
+        else:
+            self.list_widget.setSelectionMode(QListWidget.SelectionMode.MultiSelection)
+
+        for task_data in tasks_data:
+            task_id, aim_id, name, description, date_to, is_done, created_at, updated_at = task_data
+            item = self.list_widget.addItem(name)
+            self.list_widget.item(self.list_widget.count() - 1).setData(100, task_id)
+
+        layout.addWidget(self.list_widget)
+
+        button_box = QDialogButtonBox(
+            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        )
+        button_box.accepted.connect(self.accept)
+        button_box.rejected.connect(self.reject)
+        layout.addWidget(button_box)
+
+        self.setLayout(layout)
+
+    def get_selected_task_ids(self):
         """Возвращает список ID выбранных модулей"""
         selected_items = self.list_widget.selectedItems()
         return [item.data(100) for item in selected_items]
