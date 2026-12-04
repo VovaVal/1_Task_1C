@@ -228,6 +228,7 @@ class AimWindow(QObject):
         self.btn_edit_task = aim_tab.findChild(QPushButton, 'btn_edit_task')
         self.btn_edit_task.clicked.connect(self.edit_task_dialog_window)
         self.btn_delete_task = aim_tab.findChild(QPushButton, 'btn_delete_task')
+        self.btn_delete_task.clicked.connect(self.delete_task_dialog)
 
         self.listWidget_tasks_aims = aim_tab.findChild(QListWidget, 'listWidget_tasks_aims')
         self.listWidget_tasks_aims.setSelectionMode(QListWidget.NoSelection)
@@ -334,6 +335,9 @@ class AimWindow(QObject):
 
         if dialog.exec() == QDialog.DialogCode.Accepted:
             selected_ids = dialog.get_selected_aim_ids()
+
+            if not selected_ids:
+                return
 
             for aim_id in selected_ids:
                 aim_id, name, description, phrase, date_to, status, created_at, updated_at = self.db.get_aim_data(
@@ -594,7 +598,7 @@ class AimWindow(QObject):
         elif selected == action_copy:
             ...
         elif selected == action_delete:
-            self.delete_task(item.data(100))
+            self.delete_task([item.data(100)])
         elif selected == action_edit:
             self.edit_task_dialog(item.data(100))
 
@@ -620,21 +624,23 @@ class AimWindow(QObject):
     def btn_back_aim_clicked(self):
         self.load_aims()
 
-    def delete_task(self, task_id: int):
-        task_data = self.db.get_task(task_id)
+    def delete_task(self, task_id_list: list):
+        # task_data = self.db.get_task(task_id)
 
-        if task_data is None:
-            return
+        # if task_data is None:
+        #     return
 
         reply = QMessageBox.question(
-            self.window, 'Удаление задачи',
-            'Удалить данную задачу?', QMessageBox.Yes | QMessageBox.No, QMessageBox.No
+            self.window, 'Удаление задач',
+            'Удалить данную задачу?' if len(task_id_list) == 1 else 'Удалить данные задачи?', QMessageBox.Yes | QMessageBox.No, QMessageBox.No
         )
 
         if reply != QMessageBox.Yes:
             return
 
-        self.db.delete_task(task_id)
+        for task_id in task_id_list:
+            self.db.delete_task(task_id)
+
         self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
 
     def update_aim_window_task(self, data):
@@ -851,13 +857,32 @@ class AimWindow(QObject):
             )
             return
 
-        dialog = TasksDialog(task_data, 'Выбор цели для редактирования',
+        dialog = TasksDialog(task_data, 'Выбор задачи для редактирования',
                              'Выберите задачу для редактирования:', parent=self.window, is_only_one=True)
 
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            selected_id = dialog.get_selected_task_ids()[0]
+            selected_id = dialog.get_selected_task_ids()
 
-            self.edit_task_dialog(selected_id)
+            if selected_id:
+                self.edit_task_dialog(selected_id[0])
+
+    def delete_task_dialog(self):
+        task_data = self.db.get_tasks(self.current_aim_id)
+
+        if task_data is None:
+            QMessageBox.information(
+                self.window, 'Нет задач', 'Нет задач для удаления'
+            )
+            return
+
+        dialog = TasksDialog(task_data, 'Выбор задачи для удаления',
+                             'Выберите задачу/задачи для удаления:', parent=self.window)
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            selected_ids = dialog.get_selected_task_ids()
+
+            if selected_ids:
+                self.delete_task(selected_ids)
 
     def on_aim_tasks_clicked(self, item):
         task_id = item.data(100)
