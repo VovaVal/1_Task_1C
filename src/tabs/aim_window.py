@@ -225,6 +225,7 @@ class AimWindow(QObject):
         self.btn_add_task = aim_tab.findChild(QPushButton, 'btn_add_task')
         self.btn_add_task.clicked.connect(self.btn_add_task_clicked)
         self.btn_copy_task = aim_tab.findChild(QPushButton, 'btn_copy_task')
+        self.btn_copy_task.clicked.connect(self.copy_task_dialog)
         self.btn_edit_task = aim_tab.findChild(QPushButton, 'btn_edit_task')
         self.btn_edit_task.clicked.connect(self.edit_task_dialog_window)
         self.btn_delete_task = aim_tab.findChild(QPushButton, 'btn_delete_task')
@@ -678,6 +679,24 @@ class AimWindow(QObject):
             self.db.add_task(self.current_aim_id, new_name.strip(), new_description.strip(), new_date_to, False)
 
         self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
+
+    def copy_task_dialog(self):
+        task_data = self.db.get_tasks(self.current_aim_id)
+
+        if task_data is None:
+            QMessageBox.information(
+                self.window, 'Нет задач', 'Нет задач для копирования'
+            )
+            return
+
+        dialog = TasksDialog(task_data, 'Выбор задачи для копирования',
+                             'Выберите задачу для копирования:', parent=self.window, is_only_one=True)
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            selected_id = dialog.get_selected_task_ids()
+
+            if selected_id:
+                self.copy_task(selected_id[0])
 
     def update_aim_window_task(self, data):
         self.listWidget_tasks_aims.clear()
