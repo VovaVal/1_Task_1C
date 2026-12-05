@@ -1179,6 +1179,11 @@ class AddTaskDialog(QDialog):
         self.date_time_edit.setDisplayFormat("dd.MM.yyyy HH:mm")
         layout.addWidget(self.date_time_edit)
 
+        if deadline is not None:
+            deadline_label = QLabel(f'Дедлайн цели: {deadline}')
+            deadline_label.setStyleSheet("color: red; font-size: 32px;")
+            layout.addWidget(deadline_label)
+
         btn_box = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
