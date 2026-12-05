@@ -941,8 +941,27 @@ class AimWindow(QObject):
 
     def on_aim_tasks_clicked(self, item):
         task_id = item.data(100)
-
         task_data = self.db.get_task(task_id)
+
+        if task_data is None:
+            QMessageBox.information(
+                self.window, 'Ошибка',
+                'Произошла ошибка при получении данных о задаче.',
+                QMessageBox.Ok, QMessageBox.Ok
+            )
+
+            return
+
+        (task_id, aim_id, task_name, task_description, task_date_to, task_is_done,
+         task_created_at, task_updated_at) = task_data
+
+        task_window = TaskInfo(task_name, task_description, task_date_to, task_is_done,
+                               task_created_at, task_updated_at, parent=self.window)
+
+        if task_window.exec() == QDialog.DialogCode.Accepted:
+            ...
+
+        self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
 
     def on_combobox_tasks_filter_changed(self, text):
         self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
@@ -1345,3 +1364,42 @@ class TasksDialog(QDialog):
         """Возвращает список ID выбранных модулей"""
         selected_items = self.list_widget.selectedItems()
         return [item.data(100) for item in selected_items]
+
+
+class TaskInfo(QDialog):
+    def __init__(self, task_name: str, task_description: str, task_date_to, is_done: bool, created_at, updated_at, parent=None):
+        super().__init__(parent)
+
+        self.setWindowTitle('Информация о задаче')
+        self.setMinimumSize(470, 470)
+
+        layout = QVBoxLayout()
+
+        layout.addWidget(QLabel(f'Название задачи: {task_name}'))
+
+        label_description = QLabel(f'Описание задачи: {task_description}')
+        label_description.setWordWrap(True)
+        layout.addWidget(label_description)
+
+        layout.addWidget(QLabel(f'Дедлайн вывполнения задачи: {task_date_to}'))
+
+        if is_done:
+            color = 'green'
+        else:
+            color = 'red'
+
+        label_is_done = QLabel(f'Статус задачи: {'Выполнена' if is_done else 'Не выполнена'}')
+        label_is_done.setStyleSheet(f"color: {color};")
+        layout.addWidget(label_is_done)
+
+        layout.addWidget(QLabel(f'Задача была создана: {created_at}'))
+        layout.addWidget(QLabel(f'Задача была обновлена: {updated_at}'))
+
+        btn_close = QPushButton('Закрыть')
+        layout.addWidget(btn_close)
+        btn_close.clicked.connect(self.close_window)
+
+        self.setLayout(layout)
+
+    def close_window(self):
+        self.close()
