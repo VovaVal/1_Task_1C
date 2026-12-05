@@ -596,7 +596,7 @@ class AimWindow(QObject):
         if selected == action_add:
             self.btn_add_task_clicked()
         elif selected == action_copy:
-            ...
+            self.copy_task(item.data(100))
         elif selected == action_delete:
             self.delete_task([item.data(100)])
         elif selected == action_edit:
@@ -640,6 +640,42 @@ class AimWindow(QObject):
 
         for task_id in task_id_list:
             self.db.delete_task(task_id)
+
+        self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
+
+    def copy_task(self, task_id: int):
+        data = self.db.get_task(task_id)
+        aim_data = self.db.get_aim_data(self.current_aim_id)
+
+        if data is None or aim_data is None:
+            QMessageBox.information(
+                self.window, 'Ошибка при копировании задачи',
+                'К сожалению, произошла ошибка при копировании задачи.\nЗадачи нет в базе данных.',
+                QMessageBox.Ok, QMessageBox.Ok
+            )
+
+            return
+
+        task_id, aim_id, name, description, date_to, is_done, created_at, updated_at = data
+        aim_id_, aim_name, aim_description, aim_phrase, deadline, aim_status, aim_created_at, aim_updated_at = aim_data
+        dialog = AddTaskAimDialog(name, description, date_to, deadline,
+                                  parent_window=self.window, date_to_not_the_same=True)
+        dialog.name_edit.setText(f"{name} (копия)")
+
+        if dialog.exec() == QDialog.DialogCode.Accepted:
+            new_name, new_description, new_date_to = dialog.get_data()
+
+            if not add_task_checks(self.db.get_tasks(self.current_aim_id), new_date_to):
+                QMessageBox.warning(
+                    self.window, "Ошибка при копировании задачи",
+                    f"Нельзя добавлять задачу с тем же временем, как и у существующей.\n"
+                    f"Также нельзя добавлять задачу между уже выполненными!",
+                    QMessageBox.Ok
+                )
+
+                return
+
+            self.db.add_task(self.current_aim_id, new_name.strip(), new_description.strip(), new_date_to, False)
 
         self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
 
@@ -1164,8 +1200,12 @@ class AddTaskDialog(QDialog):
 
 
 class AddTaskAimDialog(AddTaskDialog):
-    def __init__(self, task_name: str, task_description: str, date_to, deadline, parent_window=None):
+    def __init__(self, task_name: str, task_description: str, date_to,
+                 deadline, parent_window=None, date_to_not_the_same=False):
         super().__init__(deadline=deadline, parent=parent_window)
+
+        self.date_to = date_to
+        self.check_date = date_to_not_the_same
 
         self.setWindowTitle('Редактирование задачи')
 
@@ -1176,6 +1216,27 @@ class AddTaskAimDialog(AddTaskDialog):
         if not date.isValid():
             date = QDateTime.fromString(date_to, "dd.MM.yyyy HH:mm")
         self.date_time_edit.setDateTime(date)
+
+    def accept(self):
+        if self.check_date:
+            date_prev = QDateTime.fromString(self.date_to, "yyyy-MM-dd HH:mm:ss")
+            if not date_prev.isValid():
+                date_prev = QDateTime.fromString(self.date_to, "dd.MM.yyyy HH:mm")
+
+            new_date_to = QDateTime.fromString(self.date_time_edit.text().strip(), "yyyy-MM-dd HH:mm:ss")
+            if not new_date_to.isValid():
+                new_date_to = QDateTime.fromString(self.date_time_edit.text().strip(), "dd.MM.yyyy HH:mm")
+
+            if date_prev == new_date_to:
+                QMessageBox.warning(
+                    self.window_parent, 'Ошибка',
+                    'При копировании задачи, у новой задачи не может быть то же время, как и у копируемой задачи!',
+                    QMessageBox.Ok, QMessageBox.Ok
+                )
+
+                return
+
+        super().accept()
 
 
 class AimsDialog(QDialog):
