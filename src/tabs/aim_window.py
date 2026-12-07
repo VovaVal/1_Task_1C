@@ -234,7 +234,7 @@ class AimWindow(QObject):
         self.listWidget_tasks_aims = aim_tab.findChild(QListWidget, 'listWidget_tasks_aims')
         self.listWidget_tasks_aims.setSelectionMode(QListWidget.NoSelection)
         self.listWidget_tasks_aims.setFocusPolicy(Qt.NoFocus)
-        self.listWidget_tasks_aims.itemClicked.connect(self.on_aim_tasks_clicked)
+        self.listWidget_tasks_aims.itemDoubleClicked.connect(self.on_aim_tasks_clicked)
         self.listWidget_tasks_aims.itemChanged.connect(self.on_task_checked)
         self.listWidget_tasks_aims.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.listWidget_tasks_aims.customContextMenuRequested.connect(self.show_tasks_context_menu)  # при нажатии правой кнопкой мыши
@@ -1381,7 +1381,7 @@ class TaskInfo(QDialog):
         label_description.setWordWrap(True)
         layout.addWidget(label_description)
 
-        layout.addWidget(QLabel(f'Дедлайн вывполнения задачи: {task_date_to}'))
+        layout.addWidget(QLabel(f'Дедлайн выполнения задачи: {task_date_to}'))
 
         if is_done:
             color = 'green'
