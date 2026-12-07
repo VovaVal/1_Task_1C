@@ -582,11 +582,13 @@ class AimWindow(QObject):
 
         context_menu = QMenu(self.window)
 
+        action_look_info = QAction('Просмотреть информацию', self.window)
         action_add = QAction('Добавить задачу', self.window)
         action_copy = QAction('Копировать задачу', self.window)
         action_edit = QAction('Редактировать задачу', self.window)
         action_delete = QAction('Удалить задачу', self.window)
 
+        context_menu.addAction(action_look_info)
         context_menu.addAction(action_add)
         context_menu.addAction(action_copy)
         context_menu.addAction(action_delete)
@@ -594,7 +596,9 @@ class AimWindow(QObject):
 
         selected = context_menu.exec(self.listWidget_tasks_aims.mapToGlobal(position))
 
-        if selected == action_add:
+        if selected == action_look_info:
+            self.on_aim_tasks_clicked(item)
+        elif selected == action_add:
             self.btn_add_task_clicked()
         elif selected == action_copy:
             self.copy_task(item.data(100))
