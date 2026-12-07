@@ -1,8 +1,53 @@
-class MainWindow:
+from PyQt5.QtCore import QObject, Qt
+from PyQt5.QtWidgets import QListWidget, QCalendarWidget
+
+
+class MainWindow(QObject):
     def __init__(self, parent_window, db, ui):
+        super().__init__()
+
         self.window = parent_window
         self.db = db
         self.ui = ui
 
+        self.setup_main_window()
+
+        self.refresh()
+
+    def setup_main_window(self):
+        main_tab = self.ui.main_tab
+
+        self.listWidget_aims_deadline = main_tab.findChild(QListWidget, 'listWidget_deadline_aims')
+        self.listWidget_aims_deadline.setSelectionMode(QListWidget.NoSelection)
+        self.listWidget_aims_deadline.setFocusPolicy(Qt.NoFocus)
+
+        self.listWidget_tasks_deadline = main_tab.findChild(QListWidget, 'listWidget_deadline_tasks')
+        self.listWidget_tasks_deadline.setSelectionMode(QListWidget.NoSelection)
+        self.listWidget_tasks_deadline.setFocusPolicy(Qt.NoFocus)
+
+        self.calendarWidget = main_tab.findChild(QCalendarWidget, 'calendarWidget')
+
     def refresh(self):
-        ...
+        aims_data = self.db.get_all_aim()
+        tasks_data = self.db.get_all_tasks()
+
+        self.listWidget_aims_deadline.clear()
+        self.listWidget_tasks_deadline.clear()
+
+        for aim in aims_data:
+            (aim_id, aim_name, aim_description, aim_phrase, aim_date_to,
+             aim_status, aim_created_at, aim_updated_at) = aim
+
+            if  aim_status not in ['Отменена', 'Завершена']:
+                self.listWidget_aims_deadline.addItem(aim_name)
+                item = self.listWidget_aims_deadline.item(self.listWidget_aims_deadline.count() - 1)
+                item.setData(100, aim_id)
+
+        for task in tasks_data:
+            (task_id, task_aim_id, task_name, task_description, task_date_to,
+             task_is_done, task_created_at, task_updated_at) = task
+
+            if not task_is_done:
+                self.listWidget_tasks_deadline.addItem(task_name)
+                item = self.listWidget_tasks_deadline.item(self.listWidget_tasks_deadline.count() - 1)
+                item.setData(100, task_id)

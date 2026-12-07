@@ -168,7 +168,9 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             cur = conn.cursor()
             try:
                 cur.execute('''SELECT * FROM aim''')
-                return cur.fetchall()
+
+                return sorted(cur.fetchall(), key=lambda aim: parse_datetime(aim[4]))
+                # return cur.fetchall()
 
             except Exception as e:
                 print(e)
@@ -201,6 +203,14 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
                 cur.execute('''SELECT * FROM task WHERE aim_id = ?''', (aim_id,))
             else:
                 cur.execute('''SELECT * FROM task WHERE aim_id = ? AND id != ?''', (aim_id, exclude_id,))
+
+            return sorted(cur.fetchall(), key=lambda task: parse_datetime(task[4]))
+
+    def get_all_tasks(self):
+        with self.connect() as conn:
+            cur = conn.cursor()
+
+            cur.execute('''SELECT * FROM task''')
 
             return sorted(cur.fetchall(), key=lambda task: parse_datetime(task[4]))
 
