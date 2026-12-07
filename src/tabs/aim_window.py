@@ -739,6 +739,19 @@ class AimWindow(QObject):
         value = 0 if all_tasks_num == 0 else round(completed_tasks_num * 100 / all_tasks_num)
         self.progressBar_aim.setValue(value)
 
+        status = None
+
+        if value == 100:
+            self.ui.aim_completed_label.setText('Задача выполнена!!!')
+            self.ui.aim_completed_label.setStyleSheet("color: green; font-size: 32px;")
+            self.ui.aim_completed_label.setHidden(False)
+            status = 'Завершена'
+        else:
+            self.ui.aim_completed_label.setHidden(True)
+            status = 'Активна'
+
+        self.db.edit_aim(aim_id, aim_name, date_to, description=aim_description, phrase=aim_phrase, status=status)
+
         self.aim_stacked.setCurrentIndex(1)
 
         self.goals_changed.emit()
@@ -1064,7 +1077,7 @@ class AimWindow(QObject):
 
         self.progressBar_aim.setValue(progress)
 
-        self.goals_changed.emit()
+        self.update_aim_window_task(self.db.get_aim_data(self.current_aim_id))
 
 
 class AddAimDialog(QDialog):
