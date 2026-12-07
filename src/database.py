@@ -241,6 +241,14 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
             conn.commit()
 
+    def get_settings_soon_days(self):
+        with self.connect() as conn:
+            cur = conn.cursor()
+
+            cur.execute('''SELECT value FROM settings WHERE key=?''', ('soon_days',))
+
+            return int(cur.fetchone()[0])
+
 
 def get_app_data_dir():
     '''возвращает путь к директории для хранения данных приложения'''
