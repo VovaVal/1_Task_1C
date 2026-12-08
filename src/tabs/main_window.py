@@ -32,7 +32,7 @@ def check_date_listWidget(task_date_to, days=7):
 
     now = datetime.now()
 
-    return now <= date_to <= now + timedelta(days=days)
+    return now <= date_to <= now + timedelta(days=days) or now >= date_to
 
 
 class MainWindow(QObject):
