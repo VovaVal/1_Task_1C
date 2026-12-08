@@ -128,8 +128,13 @@ class MainWindow(QObject):
             self.calendarWidget.setDateTextFormat(date, fmt)
 
     def on_calendar_clicked(self, date):
+
+        def double_clicked(item):
+            dialog.accept()
+            self.on_list_widget_clicked(item)
+
+
         date_str = date.toString("yyyy-MM-dd")
-        now = datetime.now()
 
         tasks_today = []
         for task in self.db.get_all_tasks():
@@ -164,6 +169,7 @@ class MainWindow(QObject):
         list_widget = QListWidget()
         list_widget.setSelectionMode(QListWidget.NoSelection)
         list_widget.setFocusPolicy(Qt.NoFocus)
+        list_widget.itemDoubleClicked.connect(double_clicked)
 
         for task in tasks_today:
             (task_id, aim_id, task_name, task_description, task_date_to,
@@ -176,6 +182,8 @@ class MainWindow(QObject):
                 item.setBackground(QBrush(QColor("#FFCDD2")))  # красный
             else:
                 item.setBackground(QBrush(QColor("#BBDEFB")))  # синий
+
+            item.setData(100, aim_id)
             list_widget.addItem(item)
 
         for aim in aims_today:
@@ -191,6 +199,8 @@ class MainWindow(QObject):
                 item.setBackground(QBrush(QColor("#FFCDD2")))
             else:
                 item.setBackground(QBrush(QColor("#BBDEFB")))
+
+            item.setData(100, aim_id)
             list_widget.addItem(item)
 
         layout.addWidget(list_widget)
