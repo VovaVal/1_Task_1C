@@ -1,5 +1,6 @@
-from PyQt5.QtCore import QObject, Qt, pyqtSignal
+from PyQt5.QtCore import QObject, Qt, pyqtSignal, QDate
 from PyQt5.QtWidgets import QListWidget, QCalendarWidget, QStackedWidget
+from PyQt5.QtGui import QTextCharFormat, QBrush, QColor
 
 from datetime import datetime, timedelta
 
@@ -66,6 +67,7 @@ class MainWindow(QObject):
         self.listWidget_tasks_deadline.itemDoubleClicked.connect(self.on_list_widget_clicked)
 
         self.calendarWidget = main_tab.findChild(QCalendarWidget, 'calendarWidget')
+        self.calendarWidget.clicked.connect(self.on_calendar_clicked)
 
     def refresh(self):
         aims_data = self.db.get_all_aim()
@@ -92,6 +94,37 @@ class MainWindow(QObject):
                 self.listWidget_tasks_deadline.addItem(task_name)
                 item = self.listWidget_tasks_deadline.item(self.listWidget_tasks_deadline.count() - 1)
                 item.setData(100, task_aim_id)
+
+        self.refresh_calendar()
+
+    def refresh_calendar(self):
+        self.calendarWidget.setDateTextFormat(QDate(), QTextCharFormat())
+
+        dates_with_deadlines = set()
+
+        for task in self.db.get_all_tasks():
+            try:
+                dt = parse_datetime(task[4])
+                dates_with_deadlines.add(QDate(dt.year, dt.month, dt.day))
+            except (ValueError, TypeError):
+                continue
+
+        for aim in self.db.get_all_aim():
+            try:
+                dt = parse_datetime(aim[4])
+                dates_with_deadlines.add(QDate(dt.year, dt.month, dt.day))
+            except (ValueError, TypeError):
+                continue
+
+        fmt = QTextCharFormat()
+        fmt.setBackground(QBrush(QColor("#E3F2FD")))
+        fmt.setFontWeight(80)
+
+        for date in dates_with_deadlines:
+            self.calendarWidget.setDateTextFormat(date, fmt)
+
+    def on_calendar_clicked(self, date):
+        ...
 
     def on_list_widget_clicked(self, item):
         aim_id = item.data(100)
