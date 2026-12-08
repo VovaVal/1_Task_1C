@@ -68,6 +68,7 @@ class MainWindow(QObject):
         self.listWidget_tasks_deadline.setSelectionMode(QListWidget.NoSelection)
         self.listWidget_tasks_deadline.setFocusPolicy(Qt.NoFocus)
         self.listWidget_tasks_deadline.itemDoubleClicked.connect(self.on_list_widget_clicked)
+        self.listWidget_tasks_deadline.setStyleSheet("QListWidget::item { border: 1px solid #ccc; }")
 
         self.calendarWidget = main_tab.findChild(QCalendarWidget, 'calendarWidget')
         self.calendarWidget.clicked.connect(self.on_calendar_clicked)

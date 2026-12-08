@@ -38,19 +38,30 @@ QListWidget {
                 color: black;
                 font-size: 14px;
             }
-QListWidget::item {
-                background-color: #e0e0ff;
+
+QListWidget#listWidget_aims::item,
+QListWidget#listWidget_deadline_aims::item,
+QListWidget#listWidget_deadline_tasks::item {
+    background-color: #e0e0ff;
                 border: 1px solid #ccc;
                 padding: 5px;
-            }
+}
+
 QListWidget::item:selected {
                 background-color: #a0a0ff;
                 color: white;
             }
-QListWidget::item:hover {
+
+QListWidget#listWidget_aims::item:hover,
+QListWidget#listWidget_deadline_aims::item:hover,
+QListWidget#listWidget_deadline_tasks::item:hover {
         background-color: #2bd9d0;
         color: white;
     }
+
+QListWidget#listWidget_tasks_aims::item {
+                padding: 7px;
+}
 
 QTabWidget {
     background-color: #ffffff;
