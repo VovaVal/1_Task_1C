@@ -127,7 +127,10 @@ class MainWindow(QObject):
         for date in dates_with_deadlines:
             self.calendarWidget.setDateTextFormat(date, fmt)
 
+        self.calendarWidget.setSelectedDate(QDate.currentDate())
+
     def on_calendar_clicked(self, date):
+        self.calendarWidget.setSelectedDate(QDate.currentDate())
 
         def double_clicked(item):
             dialog.accept()
@@ -177,11 +180,11 @@ class MainWindow(QObject):
 
             item = QListWidgetItem(f"Задача: {task_name}")
             if task_is_done:
-                item.setBackground(QBrush(QColor("#C8E6C9")))  # зелёный
+                item.setBackground(QBrush(QColor("#C8E6C9")))
             elif is_overdue(task_date_to, task_is_done):
-                item.setBackground(QBrush(QColor("#FFCDD2")))  # красный
+                item.setBackground(QBrush(QColor("#FFCDD2")))
             else:
-                item.setBackground(QBrush(QColor("#BBDEFB")))  # синий
+                item.setBackground(QBrush(QColor("#BBDEFB")))
 
             item.setData(100, aim_id)
             list_widget.addItem(item)
