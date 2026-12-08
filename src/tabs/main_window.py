@@ -1,8 +1,11 @@
 from PyQt5.QtCore import QObject, Qt, pyqtSignal, QDate
-from PyQt5.QtWidgets import QListWidget, QCalendarWidget, QStackedWidget
+from PyQt5.QtWidgets import QListWidget, QCalendarWidget, QStackedWidget, QMessageBox, QDialog, QVBoxLayout, \
+    QListWidgetItem, QPushButton
 from PyQt5.QtGui import QTextCharFormat, QBrush, QColor
 
 from datetime import datetime, timedelta
+
+from src.tabs.aim_window import is_overdue
 
 
 def parse_datetime(date):
@@ -68,6 +71,7 @@ class MainWindow(QObject):
 
         self.calendarWidget = main_tab.findChild(QCalendarWidget, 'calendarWidget')
         self.calendarWidget.clicked.connect(self.on_calendar_clicked)
+        self.calendarWidget.setFocusPolicy(Qt.NoFocus)
 
     def refresh(self):
         aims_data = self.db.get_all_aim()
@@ -124,7 +128,79 @@ class MainWindow(QObject):
             self.calendarWidget.setDateTextFormat(date, fmt)
 
     def on_calendar_clicked(self, date):
-        ...
+        date_str = date.toString("yyyy-MM-dd")
+        now = datetime.now()
+
+        tasks_today = []
+        for task in self.db.get_all_tasks():
+            try:
+                dt = parse_datetime(task[4])
+            except (ValueError, TypeError):
+                continue
+            if dt.strftime("%Y-%m-%d") == date_str:
+                tasks_today.append(task)
+
+        aims_today = []
+        for aim in self.db.get_all_aim():
+            try:
+                dt = parse_datetime(aim[4])
+            except (ValueError, TypeError):
+                continue
+            if dt.strftime("%Y-%m-%d") == date_str:
+                aims_today.append(aim)
+
+        if not tasks_today and not aims_today:
+            QMessageBox.information(
+                self.window, "Дедлайны",
+                f"На {date.toString('dd.MM.yyyy')} нет дедлайнов."
+            )
+            return
+
+        dialog = QDialog(self.window)
+        dialog.setWindowTitle(f"Дедлайны на {date.toString('dd.MM.yyyy')}")
+        dialog.setMinimumSize(400, 300)
+
+        layout = QVBoxLayout()
+        list_widget = QListWidget()
+        list_widget.setSelectionMode(QListWidget.NoSelection)
+        list_widget.setFocusPolicy(Qt.NoFocus)
+
+        for task in tasks_today:
+            (task_id, aim_id, task_name, task_description, task_date_to,
+             task_is_done, created_at, updated_at) = task
+
+            item = QListWidgetItem(f"Задача: {task_name}")
+            if task_is_done:
+                item.setBackground(QBrush(QColor("#C8E6C9")))  # зелёный
+            elif is_overdue(task_date_to, task_is_done):
+                item.setBackground(QBrush(QColor("#FFCDD2")))  # красный
+            else:
+                item.setBackground(QBrush(QColor("#BBDEFB")))  # синий
+            list_widget.addItem(item)
+
+        for aim in aims_today:
+            (aim_id, aim_name, aim_description, aim_phrase, aim_date_to,
+             aim_status, created_at, updated_at) = aim
+
+            item = QListWidgetItem(f"Цель: {aim_name}")
+            if aim_status == 'Завершена':
+                item.setBackground(QBrush(QColor("#C8E6C9")))
+            elif aim_status == 'Отменена':
+                item.setBackground(QBrush(QColor("#E0E0E0")))
+            elif is_overdue(aim_date_to, 0):
+                item.setBackground(QBrush(QColor("#FFCDD2")))
+            else:
+                item.setBackground(QBrush(QColor("#BBDEFB")))
+            list_widget.addItem(item)
+
+        layout.addWidget(list_widget)
+
+        btn_close = QPushButton("Закрыть")
+        btn_close.clicked.connect(dialog.accept)
+        layout.addWidget(btn_close)
+
+        dialog.setLayout(layout)
+        dialog.exec()
 
     def on_list_widget_clicked(self, item):
         aim_id = item.data(100)
