@@ -1,5 +1,5 @@
-from PyQt5.QtCore import QObject, Qt
-from PyQt5.QtWidgets import QListWidget, QCalendarWidget
+from PyQt5.QtCore import QObject, Qt, pyqtSignal
+from PyQt5.QtWidgets import QListWidget, QCalendarWidget, QStackedWidget
 
 from datetime import datetime, timedelta
 
@@ -36,6 +36,8 @@ def check_date_listWidget(task_date_to, days=7):
 
 
 class MainWindow(QObject):
+    open_aim_requested = pyqtSignal(int)
+
     def __init__(self, parent_window, db, ui):
         super().__init__()
 
@@ -49,14 +51,19 @@ class MainWindow(QObject):
 
     def setup_main_window(self):
         main_tab = self.ui.main_tab
+        aim_tab = self.ui.aims_tab
+
+        self.aim_stacked_aim_window = aim_tab.findChild(QStackedWidget, 'stackedWidget_aims')
 
         self.listWidget_aims_deadline = main_tab.findChild(QListWidget, 'listWidget_deadline_aims')
         self.listWidget_aims_deadline.setSelectionMode(QListWidget.NoSelection)
         self.listWidget_aims_deadline.setFocusPolicy(Qt.NoFocus)
+        self.listWidget_aims_deadline.itemDoubleClicked.connect(self.on_list_widget_clicked)
 
         self.listWidget_tasks_deadline = main_tab.findChild(QListWidget, 'listWidget_deadline_tasks')
         self.listWidget_tasks_deadline.setSelectionMode(QListWidget.NoSelection)
         self.listWidget_tasks_deadline.setFocusPolicy(Qt.NoFocus)
+        self.listWidget_tasks_deadline.itemDoubleClicked.connect(self.on_list_widget_clicked)
 
         self.calendarWidget = main_tab.findChild(QCalendarWidget, 'calendarWidget')
 
@@ -84,4 +91,12 @@ class MainWindow(QObject):
             if not task_is_done and check_date_listWidget(task_date_to, days=soon_days):
                 self.listWidget_tasks_deadline.addItem(task_name)
                 item = self.listWidget_tasks_deadline.item(self.listWidget_tasks_deadline.count() - 1)
-                item.setData(100, task_id)
+                item.setData(100, task_aim_id)
+
+    def on_list_widget_clicked(self, item):
+        aim_id = item.data(100)
+
+        if aim_id is None:
+            return
+
+        self.open_aim_requested.emit(aim_id)

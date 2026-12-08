@@ -246,6 +246,17 @@ class AimWindow(QObject):
 
         self.load_aims()    # загружаем список целей на страницу
 
+    def open_aim_by_id(self, aim_id: int):
+        data = self.db.get_aim_data(aim_id)
+
+        if data is None:
+            QMessageBox.warning(self.window, 'Ошибка', 'Цель не найдена.')
+
+            return
+
+        self.current_aim_id = aim_id
+        self.update_aim_window_task(data)
+
     def add_aim(self):
         dialog = AddAimDialog(self.window)
         if dialog.exec() == QDialog.DialogCode.Accepted:

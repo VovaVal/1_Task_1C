@@ -23,6 +23,9 @@ class Initializer:
         self.aims_tab.goals_changed.connect(self.main_tab.refresh)
         self.aims_tab.goals_changed.connect(self.statistics_tab.refresh)
 
+        self.main_tab.open_aim_requested.connect(self.aims_tab.open_aim_by_id)
+        self.main_tab.open_aim_requested.connect(self._switch_to_aims_tab)
+
         theme_path = Path(__file__).parent.parent / 'assets' / 'themes' / 'light.qss'
 
         with open(theme_path, encoding='utf-8') as f:
@@ -30,3 +33,6 @@ class Initializer:
             self.window.setStyleSheet(style)
 
         self.ui.tabWidget.setCurrentIndex(0)  # переключить на главную вкладку
+
+    def _switch_to_aims_tab(self, aim_id):
+        self.ui.tabWidget.setCurrentWidget(self.ui.aims_tab)
