@@ -71,8 +71,8 @@ class StatisticsWindow:
         layout.addWidget(self.tree_report)
 
         legend_label = QLabel(
-            "Индикация: серый зачёркнутый — выполнено | "
-            "жирный — текущий этап | обычный — будущие этапы"
+            "Индикация: серый зачёркнутый - выполнено | "
+            "жирный - текущий этап | обычный - будущие этапы"
         )
         legend_label.setStyleSheet("color: #555555; font-size: 11pt;")
         layout.addWidget(legend_label)
