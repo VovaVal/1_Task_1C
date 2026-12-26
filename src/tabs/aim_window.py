@@ -765,6 +765,12 @@ class AimWindow(QObject):
             self.ui.aim_completed_label.setText('Задача выполнена!!!')
             self.ui.aim_completed_label.setStyleSheet("color: green; font-size: 32px;")
             self.ui.aim_completed_label.setHidden(False)
+
+            if status != 'Завершена':
+                dialog = QMessageBox.information(
+                    self.window, 'Цель выполнена', 'Цель достигнута. Отличная работа!'
+                )
+
             status = 'Завершена'
         else:
             self.ui.aim_completed_label.setHidden(True)
