@@ -272,7 +272,7 @@ class AimWindow(QObject):
                 if reply != QMessageBox.Yes:
                     return
 
-            self.db.add_aim(name, deadline, description=description)
+            self.db.add_aim(name, deadline, description=description, status='Создана')
 
             self.load_aims()
             self.goals_changed.emit()
@@ -506,6 +506,8 @@ class AimWindow(QObject):
                 status = 'Просрочена'
             case 'Отмененные':
                 status = 'Отменена'
+            case 'Созданные':
+                status = 'Создана'
             case _:
                 status = 'Все'
 
@@ -754,8 +756,6 @@ class AimWindow(QObject):
         value = 0 if all_tasks_num == 0 else round(completed_tasks_num * 100 / all_tasks_num)
         self.progressBar_aim.setValue(value)
 
-        status = None
-
         if value == 100:
             self.ui.aim_completed_label.setText('Задача выполнена!!!')
             self.ui.aim_completed_label.setStyleSheet("color: green; font-size: 32px;")
@@ -763,7 +763,7 @@ class AimWindow(QObject):
             status = 'Завершена'
         else:
             self.ui.aim_completed_label.setHidden(True)
-            status = 'Активна'
+            status = status
 
         self.db.edit_aim(aim_id, aim_name, date_to, description=aim_description, phrase=aim_phrase, status=status)
 
