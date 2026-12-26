@@ -745,12 +745,17 @@ class AimWindow(QObject):
                 item.setFlags(item.flags() | Qt.ItemIsUserCheckable)
                 item.setCheckState(Qt.Checked if task_is_done == 1 else Qt.Unchecked)
 
+                font = item.font()
                 if task_is_done == 1:
                     item.setBackground(QBrush(QColor("#C8E6C9")))
+                    font.setStrikeOut(True)
                 elif is_overdue(task_date_to, task_is_done):
+                    font.setStrikeOut(False)
                     item.setBackground(QBrush(QColor("#FFCDD2")))
                 else:
                     item.setBackground(QBrush(QColor("#BBDEFB")))
+
+                item.setFont(font)
                 item.setData(100, task_id)
 
         value = 0 if all_tasks_num == 0 else round(completed_tasks_num * 100 / all_tasks_num)
