@@ -367,7 +367,7 @@ class StatusDonutChartWidget(QWidget):
         title_font.setPointSize(10)
         painter.setFont(title_font)
         painter.setPen(QColor("#212529"))
-        painter.drawText(rect.left() + 14, rect.top() + 22, "Статусы всех целей")
+        painter.drawText(rect.left() + 14, rect.top() + 22, "Статусы всех целей" if self.show_cancel else 'Статусы всех задач')
 
         total = sum(self.counts.values())
         donut_size = min(rect.height() - 56, 130)
