@@ -763,7 +763,11 @@ class AimWindow(QObject):
             status = 'Завершена'
         else:
             self.ui.aim_completed_label.setHidden(True)
-            status = status
+
+            if status != 'Завершена':
+                status = status
+            else:
+                status = 'Активна'
 
         self.db.edit_aim(aim_id, aim_name, date_to, description=aim_description, phrase=aim_phrase, status=status)
 
@@ -891,6 +895,9 @@ class AimWindow(QObject):
                 return
 
             self.db.add_task(self.current_aim_id, name, description, deadline, False)
+
+            if aim_status == 'Создана':
+                self.db.edit_aim(aim_id, aim_name, deadline, status='Активна')
 
             data = self.db.get_aim_data(self.current_aim_id)
             self.update_aim_window_task(data)
