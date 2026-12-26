@@ -1222,7 +1222,9 @@ class AddTaskDialog(QDialog):
         layout.addWidget(self.name_edit)
 
         layout.addWidget(QLabel('Описание задачи: '))
-        self.description_edit = QLineEdit()
+        self.description_edit = QTextEdit()
+        self.description_edit.setPlaceholderText("Необязательно - можно заполнить позже при редактировании")
+        self.description_edit.setMinimumHeight(90)
         layout.addWidget(self.description_edit)
 
         self.label = QLabel('До какого числа и времени задача должна быть выполнена: ')
@@ -1275,7 +1277,7 @@ class AddTaskDialog(QDialog):
         super().accept()
 
     def get_data(self):
-        return (self.name_edit.text().strip(), self.description_edit.text().strip(),
+        return (self.name_edit.text().strip(), self.description_edit.toPlainText().strip(),
                 self.date_time_edit.text().strip())
 
 
