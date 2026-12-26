@@ -1,7 +1,7 @@
 from PyQt5.QtCore import pyqtSignal, QObject, QDateTime, Qt
 from PyQt5.QtGui import QBrush, QColor
 from PyQt5.QtWidgets import QStackedWidget, QWidget, QLineEdit, QComboBox, QPushButton, QDialog, QVBoxLayout, QLabel, \
-    QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget, QProgressBar, QMenu, QAction, QInputDialog
+    QDateTimeEdit, QDialogButtonBox, QMessageBox, QListWidget, QProgressBar, QMenu, QAction, QInputDialog, QTextEdit
 
 from datetime import datetime
 
@@ -260,7 +260,7 @@ class AimWindow(QObject):
     def add_aim(self):
         dialog = AddAimDialog(self.window)
         if dialog.exec() == QDialog.DialogCode.Accepted:
-            name, deadline = dialog.get_data()
+            name, deadline, description = dialog.get_data()
 
             if self.db.aim_exists(name):
                 reply = QMessageBox.question(
@@ -272,7 +272,7 @@ class AimWindow(QObject):
                 if reply != QMessageBox.Yes:
                     return
 
-            self.db.add_aim(name, deadline)
+            self.db.add_aim(name, deadline, description=description)
 
             self.load_aims()
             self.goals_changed.emit()
@@ -1118,6 +1118,11 @@ class AddAimDialog(QDialog):
         self.date_time_edit.setDisplayFormat("dd.MM.yyyy HH:mm")
         layout.addWidget(self.date_time_edit)
 
+        self.description_edit = QTextEdit()
+        self.description_edit.setPlaceholderText("Необязательно - можно заполнить позже при редактировании")
+        self.description_edit.setMinimumHeight(90)
+        layout.addWidget(self.description_edit)
+
         btn_box = QDialogButtonBox(
             QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
         )
@@ -1135,7 +1140,8 @@ class AddAimDialog(QDialog):
         super().accept()
 
     def get_data(self):
-        return self.name_edit.text().strip(), self.date_time_edit.text().strip()
+        description = self.description_edit.toPlainText().strip() or ''
+        return self.name_edit.text().strip(), self.date_time_edit.text().strip(), description
 
 
 class EditAimDialog(QDialog):
