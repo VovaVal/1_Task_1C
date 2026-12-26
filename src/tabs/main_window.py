@@ -1,6 +1,6 @@
 from PyQt5.QtCore import QObject, Qt, pyqtSignal, QDate
 from PyQt5.QtWidgets import QListWidget, QCalendarWidget, QStackedWidget, QMessageBox, QDialog, QVBoxLayout, \
-    QListWidgetItem, QPushButton
+    QListWidgetItem, QPushButton, QMenu, QAction
 from PyQt5.QtGui import QTextCharFormat, QBrush, QColor
 
 from datetime import datetime, timedelta
@@ -63,12 +63,16 @@ class MainWindow(QObject):
         self.listWidget_aims_deadline.setSelectionMode(QListWidget.NoSelection)
         self.listWidget_aims_deadline.setFocusPolicy(Qt.NoFocus)
         self.listWidget_aims_deadline.itemDoubleClicked.connect(self.on_list_widget_clicked)
+        self.listWidget_aims_deadline.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.listWidget_aims_deadline.customContextMenuRequested.connect(self.show_aims_deadline_context_menu)  # при нажатии правой кнопкой мыши
 
         self.listWidget_tasks_deadline = main_tab.findChild(QListWidget, 'listWidget_deadline_tasks')
         self.listWidget_tasks_deadline.setSelectionMode(QListWidget.NoSelection)
         self.listWidget_tasks_deadline.setFocusPolicy(Qt.NoFocus)
         self.listWidget_tasks_deadline.itemDoubleClicked.connect(self.on_list_widget_clicked)
         self.listWidget_tasks_deadline.setStyleSheet("QListWidget::item { border: 1px solid #ccc; }")
+        self.listWidget_tasks_deadline.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.listWidget_tasks_deadline.customContextMenuRequested.connect(self.show_tasks_deadline_context_menu)  # при нажатии правой кнопкой мыши
 
         self.calendarWidget = main_tab.findChild(QCalendarWidget, 'calendarWidget')
         self.calendarWidget.clicked.connect(self.on_calendar_clicked)
@@ -223,3 +227,35 @@ class MainWindow(QObject):
             return
 
         self.open_aim_requested.emit(aim_id)
+
+    def show_aims_deadline_context_menu(self, position):
+        item = self.listWidget_aims_deadline.itemAt(position)
+
+        if item is None:
+            return
+
+        context_menu = QMenu(self.window)
+
+        action_open = QAction('Открыть цель', self.window)
+        context_menu.addAction(action_open)
+
+        selected = context_menu.exec(self.listWidget_aims_deadline.mapToGlobal(position))
+
+        if selected == action_open:
+            self.on_list_widget_clicked(item)
+
+    def show_tasks_deadline_context_menu(self, position):
+        item = self.listWidget_tasks_deadline.itemAt(position)
+
+        if item is None:
+            return
+
+        context_menu = QMenu(self.window)
+
+        action_open = QAction('Открыть задачу', self.window)
+        context_menu.addAction(action_open)
+
+        selected = context_menu.exec(self.listWidget_tasks_deadline.mapToGlobal(position))
+
+        if selected == action_open:
+            self.on_list_widget_clicked(item)
