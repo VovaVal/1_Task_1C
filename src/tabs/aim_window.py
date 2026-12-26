@@ -1158,7 +1158,10 @@ class EditAimDialog(QDialog):
         layout.addWidget(self.name_edit)
 
         layout.addWidget(QLabel('Описание цели: '))
-        self.description_edit = QLineEdit(description)
+        self.description_edit = QTextEdit()
+        self.description_edit.setText(description)
+        self.description_edit.setPlaceholderText("Необязательно - можно заполнить позже при редактировании")
+        self.description_edit.setMinimumHeight(90)
         layout.addWidget(self.description_edit)
 
         layout.addWidget(QLabel('Мотивирующая фраза: '))
@@ -1198,7 +1201,7 @@ class EditAimDialog(QDialog):
         super().accept()
 
     def get_data(self):
-        return (self.name_edit.text().strip(), self.description_edit.text().strip(),
+        return (self.name_edit.text().strip(), self.description_edit.toPlainText().strip(),
                 self.phrase_edit.text().strip(), self.date_time_edit.text().strip())
 
 
