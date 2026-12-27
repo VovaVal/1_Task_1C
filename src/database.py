@@ -12,7 +12,7 @@ class Database:
             app_data_dir.mkdir(parents=True, exist_ok=True)
             db_path = app_data_dir / 'data.db'
 
-        self.db_path = db_path
+        self.db_path = Path(db_path)
         db_existed = self.db_path.exists()
 
         self.init_db()
@@ -249,9 +249,9 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
         with self.connect() as conn:
             cur = conn.cursor()
 
-            cur.execute('''SELECT value FROM settings WHERE key=?''', ('soon_days',))
+            row = cur.execute('''SELECT value FROM settings WHERE key=?''', ('soon_days',)).fetchone()
 
-            return int(cur.fetchone()[0])
+            return int(row[0]) if row else 7
 
     def get_settings_reminder_hours(self):
         with self.connect() as conn:
