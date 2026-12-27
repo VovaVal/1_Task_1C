@@ -69,7 +69,6 @@ class StatisticsWindow:
         self.tree_report.setHeaderLabels(["Цель / Этап (задача)", "Срок выполнения", "Прогресс / Статус"])
         self.tree_report.setAlternatingRowColors(True)
         self.tree_report.setRootIsDecorated(True)
-        self.tree_report.setSelectionMode(QTreeWidget.SingleSelection)
         self.tree_report.setColumnWidth(0, 460)
         self.tree_report.setColumnWidth(1, 170)
         self.tree_report.setColumnWidth(2, 160)
