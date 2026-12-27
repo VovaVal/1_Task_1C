@@ -3,11 +3,10 @@ from datetime import datetime, timedelta
 
 from PyQt5.QtCore import QObject, QTimer, pyqtSignal, Qt
 from PyQt5.QtWidgets import (
-    QAction, QApplication, QDialog, QHBoxLayout, QLabel, QListWidget,
-    QListWidgetItem, QMenu, QPushButton, QSystemTrayIcon, QVBoxLayout,
+    QApplication, QDialog, QHBoxLayout, QLabel, QListWidget,
+    QListWidgetItem, QPushButton, QSystemTrayIcon, QVBoxLayout
 )
 
-from src.database import parse_datetime
 
 try:
     import winsound
@@ -39,6 +38,7 @@ class NotificationsDialog(QDialog):
         layout = QVBoxLayout(self)
         self.list_widget = QListWidget()
         self.list_widget.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.list_widget.itemDoubleClicked.connect(self._open_double_clicked)
 
         for item in notifications:
             deadline = item["deadline"].strftime("%d.%m.%Y %H:%M")
@@ -68,7 +68,17 @@ class NotificationsDialog(QDialog):
         current = self.list_widget.currentItem()
         if current is None:
             return
+
         aim_id = current.data(100)
+        if aim_id is not None:
+            self.on_open_aim(aim_id)
+            self.accept()
+
+    def _open_double_clicked(self, item):
+        if item is None:
+            return
+
+        aim_id = item.data(100)
         if aim_id is not None:
             self.on_open_aim(aim_id)
             self.accept()
