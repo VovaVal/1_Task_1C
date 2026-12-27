@@ -1,7 +1,7 @@
 from PyQt5.QtCore import Qt, QRectF
 from PyQt5.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PyQt5.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QPushButton, QTreeWidget,
-                             QTreeWidgetItem, QVBoxLayout, QWidget)
+                             QTreeWidgetItem, QVBoxLayout, QWidget, QAbstractItemView)
 
 from src.database import parse_datetime
 
@@ -60,6 +60,11 @@ class StatisticsWindow:
         layout.addLayout(filter_layout)
 
         self.tree_report = QTreeWidget()
+        self.tree_report.setFocusPolicy(Qt.NoFocus)
+        self.tree_report.setSelectionMode(QAbstractItemView.NoSelection)
+        self.tree_report.currentItemChanged.connect(
+            lambda cur, prev: self.tree_report.setCurrentItem(None) if cur is not None else None
+        )
         self.tree_report.setColumnCount(3)
         self.tree_report.setHeaderLabels(["Цель / Этап (задача)", "Срок выполнения", "Прогресс / Статус"])
         self.tree_report.setAlternatingRowColors(True)
@@ -102,11 +107,12 @@ class StatisticsWindow:
     def _fetch_aims_and_tasks(self):
         all_aims = self.db.get_all_aim() or []
         aims_with_tasks = []
-        status_counts = {"Активна": 0, "Завершена": 0, "Отменена": 0}
+        status_counts = {"Создана": 0, "Активна": 0, "Завершена": 0, "Отменена": 0}
 
         for aim in all_aims:
             aim_id = aim[0]
             status = aim[5]
+
             if status in status_counts:
                 status_counts[status] += 1
 
@@ -331,7 +337,7 @@ class StatusDonutChartWidget(QWidget):
 
         self.show_cancel = show_cancel
         if show_cancel:
-            self.counts = {"Активна": 0, "Завершена": 0, "Отменена": 0}
+            self.counts = {"Активна": 0, "Завершена": 0, "Отменена": 0, 'Создана': 0}
         else:
             self.counts = {"Активна": 0, "Завершена": 0}
 
@@ -343,6 +349,7 @@ class StatusDonutChartWidget(QWidget):
                 "Активна": int(counts.get("Активна", 0)),
                 "Завершена": int(counts.get("Завершена", 0)),
                 "Отменена": int(counts.get("Отменена", 0)),
+                'Создана': int(counts.get('Создана', 0))
             }
 
         else:
@@ -378,6 +385,7 @@ class StatusDonutChartWidget(QWidget):
 
         if self.show_cancel:
             palette = [
+                ("Создана", QColor("#FFB300")),
                 ("Активна", QColor("#4CAF50")),
                 ("Завершена", QColor("#2196F3")),
                 ("Отменена", QColor("#9E9E9E")),
