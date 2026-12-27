@@ -249,6 +249,55 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
 
             return int(cur.fetchone()[0])
 
+    def get_settings_reminder_hours(self):
+        with self.connect() as conn:
+            cur = conn.cursor()
+
+            row = cur.execute(
+                "SELECT value FROM settings WHERE key = ?",
+                ("default_reminder_hours",),
+            ).fetchone()
+            return int(row[0]) if row else 24
+
+    def get_sent_reminder_task_ids(self):
+        with self.connect() as conn:
+            cur = conn.cursor()
+
+            rows = cur.execute("SELECT task_id FROM reminder").fetchall()
+            return {row[0] for row in rows}
+
+    def mark_reminder_sent(self, task_id: int):
+        with self.connect() as conn:
+            cur = conn.cursor()
+
+            cur.execute("INSERT INTO reminder (task_id) VALUES (?)", (task_id,))
+            conn.commit()
+
+    def get_active_notifications(self, horizon_dt: datetime):
+        """Возвращает невыполненные задачи с дедлайном <= horizon_dt и флагом, отправлялся ли уже алерт"""
+        sent_ids = self.get_sent_reminder_task_ids()
+        result = []
+        for task in self.get_all_tasks() or []:
+            task_id, aim_id, name, _, date_to, is_done, *_ = task
+            if int(is_done) == 1:
+                continue
+            try:
+                deadline = parse_datetime(date_to)
+
+            except Exception:
+                continue
+
+            if deadline <= horizon_dt:
+                result.append({
+                    "task_id": task_id,
+                    "aim_id": aim_id,
+                    "name": name,
+                    "deadline": deadline,
+                    "already_sent": task_id in sent_ids,
+                })
+
+        return result
+
 
 def get_app_data_dir():
     '''возвращает путь к директории для хранения данных приложения'''
