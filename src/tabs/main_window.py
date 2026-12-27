@@ -107,10 +107,12 @@ class MainWindow(QObject):
         self.refresh_calendar()
 
     def refresh_calendar(self):
+        shown_year = self.calendarWidget.yearShown()
+        shown_month = self.calendarWidget.monthShown()
+
         self.calendarWidget.setDateTextFormat(QDate(), QTextCharFormat())
 
         dates_with_deadlines = set()
-
         for task in self.db.get_all_tasks():
             try:
                 dt = parse_datetime(task[4])
@@ -132,11 +134,9 @@ class MainWindow(QObject):
         for date in dates_with_deadlines:
             self.calendarWidget.setDateTextFormat(date, fmt)
 
-        self.calendarWidget.setSelectedDate(QDate.currentDate())
+        self.calendarWidget.setCurrentPage(shown_year, shown_month)
 
     def on_calendar_clicked(self, date):
-        self.calendarWidget.setSelectedDate(QDate.currentDate())
-
         def double_clicked(item):
             dialog.accept()
             self.on_list_widget_clicked(item)
