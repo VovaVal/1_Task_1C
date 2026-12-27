@@ -50,4 +50,4 @@ class Initializer:
         self.ui.tabWidget.setCurrentWidget(self.ui.aims_tab)
 
     def _update_notifications_btn(self, count: int):
-        self.btn_notifications.setText(f"🔔 Уведомления ({count})" if count > 0 else "🔔 Уведомления")
+        self.btn_notifications.setText("🔔 Уведомления")

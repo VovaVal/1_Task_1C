@@ -87,7 +87,7 @@ class NotificationsDialog(QDialog):
 class ReminderManager(QObject):
     unread_changed = pyqtSignal(int)
 
-    def __init__(self, parent_window, db, ui, aims_tab, interval_ms=60_000):
+    def __init__(self, parent_window, db, ui, aims_tab, interval_ms=30_000):
         super().__init__(parent_window)
 
         self.window = parent_window
