@@ -1,7 +1,7 @@
 from PyQt5.QtCore import Qt, QRectF, QObject, pyqtSignal
 from PyQt5.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PyQt5.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QPushButton, QTreeWidget,
-                             QTreeWidgetItem, QVBoxLayout, QWidget, QAbstractItemView)
+                             QTreeWidgetItem, QVBoxLayout, QWidget, QAbstractItemView, QScrollArea, QSizePolicy)
 
 from src.database import parse_datetime
 
@@ -22,11 +22,22 @@ class StatisticsWindow(QObject):
 
     def build_ui(self):
         tab = self.ui.statistics_tab
-        layout = tab.layout()
-        if layout is None:
-            layout = QVBoxLayout(tab)
-            layout.setContentsMargins(12, 12, 12, 12)
-            layout.setSpacing(10)
+        outer_layout = tab.layout()
+        if outer_layout is None:
+            outer_layout = QVBoxLayout(tab)
+            outer_layout.setContentsMargins(0, 0, 0, 0)
+            outer_layout.setSpacing(0)
+
+        scroll_area = QScrollArea(tab)
+        scroll_area.setWidgetResizable(True)
+        scroll_area.setFrameShape(QScrollArea.NoFrame)
+
+        content_widget = QWidget()
+        layout = QVBoxLayout(content_widget)
+        layout.setContentsMargins(12, 12, 12, 12)
+        layout.setSpacing(10)
+        scroll_area.setWidget(content_widget)
+        outer_layout.addWidget(scroll_area)
 
         title_label = QLabel('Отчёт «Динамика достижения целей»')
         title_font = QFont()
@@ -66,6 +77,8 @@ class StatisticsWindow(QObject):
         self.tree_report = QTreeWidget()
         self.tree_report.itemDoubleClicked.connect(self._on_tree_item_activated)
         self.tree_report.setFocusPolicy(Qt.NoFocus)
+        self.tree_report.setMinimumHeight(260)
+        self.tree_report.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
         self.tree_report.setSelectionMode(QAbstractItemView.NoSelection)
         self.tree_report.currentItemChanged.connect(
             lambda cur, prev: self.tree_report.setCurrentItem(None) if cur is not None else None
@@ -77,7 +90,7 @@ class StatisticsWindow(QObject):
         self.tree_report.setColumnWidth(0, 460)
         self.tree_report.setColumnWidth(1, 170)
         self.tree_report.setColumnWidth(2, 160)
-        layout.addWidget(self.tree_report)
+        layout.addWidget(self.tree_report, stretch=1)
 
         legend_label = QLabel(
             "Индикация: серый зачёркнутый - выполнено | "
