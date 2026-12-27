@@ -48,7 +48,11 @@ class NotificationsDialog(QDialog):
             self.list_widget.addItem(row)
         layout.addWidget(self.list_widget)
 
-        if not notifications:
+        if notifications:
+            self.list_widget.setCurrentRow(0)
+            layout.addWidget(self.list_widget)
+
+        else:
             layout.addWidget(QLabel("Сообщений пока нет."))
 
         btns = QHBoxLayout()
@@ -104,6 +108,7 @@ class ReminderManager(QObject):
         self.tray = QSystemTrayIcon(icon, self.window)
         self.tray.setToolTip("PlannerCodeOfFuture")
         self.tray.show()
+        self.tray.messageClicked.connect(self.open_notifications_dialog)
 
         self.timer = QTimer(self)
         self.timer.setInterval(interval_ms)
@@ -153,5 +158,8 @@ class ReminderManager(QObject):
         self.aims_tab.open_aim_by_id(aim_id)
 
     def open_notifications_dialog(self):
+        self.unread_count = 0
+        self.unread_changed.emit(0)
+
         dlg = NotificationsDialog(self.notifications, self._open_aim, self.window)
         dlg.exec()
