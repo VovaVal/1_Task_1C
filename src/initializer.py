@@ -35,6 +35,9 @@ class Initializer:
         self.btn_notifications.clicked.connect(self.reminders.open_notifications_dialog)
         self.ui.tabWidget.setCornerWidget(self.btn_notifications, Qt.TopRightCorner)
 
+        self.statistics_tab.open_aim_requested.connect(self.aims_tab.open_aim_by_id)
+        self.statistics_tab.open_aim_requested.connect(self._switch_to_aims_tab)
+
         self.reminders.unread_changed.connect(self._update_notifications_btn)
         self.aims_tab.goals_changed.connect(self.reminders.check_reminders)
 

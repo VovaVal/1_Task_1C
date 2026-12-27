@@ -1,4 +1,4 @@
-from PyQt5.QtCore import Qt, QRectF
+from PyQt5.QtCore import Qt, QRectF, QObject, pyqtSignal
 from PyQt5.QtGui import QBrush, QColor, QFont, QPainter, QPen
 from PyQt5.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QPushButton, QTreeWidget,
                              QTreeWidgetItem, QVBoxLayout, QWidget, QAbstractItemView)
@@ -6,8 +6,12 @@ from PyQt5.QtWidgets import (QComboBox, QHBoxLayout, QLabel, QPushButton, QTreeW
 from src.database import parse_datetime
 
 
-class StatisticsWindow:
+class StatisticsWindow(QObject):
+    open_aim_requested = pyqtSignal(int)
+
     def __init__(self, parent_window, db, ui):
+        super().__init__(parent_window)
+
         self.window = parent_window
         self.db = db
         self.ui = ui
@@ -60,6 +64,7 @@ class StatisticsWindow:
         layout.addLayout(filter_layout)
 
         self.tree_report = QTreeWidget()
+        self.tree_report.itemDoubleClicked.connect(self._on_tree_item_activated)
         self.tree_report.setFocusPolicy(Qt.NoFocus)
         self.tree_report.setSelectionMode(QAbstractItemView.NoSelection)
         self.tree_report.currentItemChanged.connect(
@@ -93,6 +98,13 @@ class StatisticsWindow:
             return parse_datetime(value).strftime("%d.%m.%Y %H:%M")
         except Exception:
             return str(value or "")
+
+    def _on_tree_item_activated(self, item, column):
+        if item is None:
+            return
+        aim_id = item.data(0, Qt.UserRole)
+        if aim_id is not None:
+            self.open_aim_requested.emit(int(aim_id))
 
     def calc_progress(self, tasks):
         total = len(tasks)
@@ -255,6 +267,8 @@ class StatisticsWindow:
                     for col in range(3):
                         task_item.setFont(col, font)
                         task_item.setForeground(col, color)
+                        task_item.setData(col, Qt.UserRole, aim_id)
+                        task_item.setData(col, Qt.UserRole + 1, task[0])
 
                     aim_item.addChild(task_item)
 
