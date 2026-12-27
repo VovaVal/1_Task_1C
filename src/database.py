@@ -303,11 +303,9 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
         return result
 
     def seed_test_data(self):
-        """Заполняет БД тестовыми данными строго по требованиям ТЗ и критериям."""
         with self.connect() as conn:
             cur = conn.cursor()
 
-            # На случай повторного ручного вызова: не дублируем, если цели уже есть
             if cur.execute("SELECT COUNT(*) FROM aim").fetchone()[0] > 0:
                 return
 
@@ -329,7 +327,6 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
                         (aim_id, t_name, t_desc, t_deadline.strftime(fmt), int(is_done)),
                     )
 
-            # a) Завершена, >= 3 выполненных задач, прогресс 100%
             add_aim_with_tasks(
                 name="Подготовиться к экзамену по информатике за 30 дней",
                 description="Системная подготовка к экзамену с разбором теории и практики.",
@@ -345,7 +342,6 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
                 ],
             )
 
-            # b) Активна, >= 4 задач, начальные этапы (прогресс до 20%: 1/6 = 17%)
             add_aim_with_tasks(
                 name="Прочитать шесть книг за 6 месяцев",
                 description="Регулярное чтение художественной и научно-популярной литературы.",
@@ -363,7 +359,6 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
                 ],
             )
 
-            # c) Активна, >= 5 этапов, середина выполнения (прогресс 50%: 4/8)
             add_aim_with_tasks(
                 name="Подготовиться к забегу на 10 километров",
                 description="Постепенная подготовка выносливости без перегрузок.",
@@ -385,7 +380,6 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
                 ],
             )
 
-            # d) Активна, прогресс 80% - 99% (7/8 = 88%)
             add_aim_with_tasks(
                 name="Создать мобильное приложение",
                 description="Разработка и запуск MVP мобильного приложения.",
@@ -407,7 +401,6 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
                 ],
             )
 
-            # e) Отменена
             add_aim_with_tasks(
                 name="Выучить английский язык до уровня B1",
                 description="Цель временно отложена в пользу других приоритетов.",
