@@ -502,8 +502,6 @@ class AimWindow(QObject):
                 status = 'Активна'
             case 'Завершенные':
                 status = 'Завершена'
-            case 'Просроченные':
-                status = 'Просрочена'
             case 'Отмененные':
                 status = 'Отменена'
             case 'Созданные':
