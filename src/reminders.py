@@ -86,7 +86,7 @@ class NotificationsDialog(QDialog):
             rule = item.get("rule_label")
             rule_part = f" ({rule})" if rule else ""
             row = QListWidgetItem(f"[{tag}] {item['name']}{rule_part} — до {deadline}{trig_str}")
-            row.setData(100, item["aim_id"])
+            row.setData(100, item.get("aim_id"))
             row.setData(101, idx)
             self.list_widget.addItem(row)
 
@@ -105,6 +105,10 @@ class NotificationsDialog(QDialog):
         btn_postpone.setEnabled(bool(self.notifications) and self.on_postpone is not None)
         btn_postpone.clicked.connect(self._postpone_selected)
 
+        btn_done = QPushButton("Выполнено")
+        btn_done.setEnabled(bool(self.notifications) and self.on_mark_done is not None)
+        btn_done.clicked.connect(self._mark_done_selected)
+
         btn_clear = QPushButton("Очистить")
         btn_clear.setEnabled(bool(self.notifications) and self.on_clear_history is not None)
         btn_clear.clicked.connect(self._clear_selected)
@@ -114,6 +118,7 @@ class NotificationsDialog(QDialog):
 
         btns.addWidget(btn_open)
         btns.addWidget(btn_postpone)
+        btns.addWidget(btn_done)
         btns.addWidget(btn_clear)
         btns.addStretch()
         btns.addWidget(btn_close)
@@ -128,19 +133,23 @@ class NotificationsDialog(QDialog):
             return None
         return self.notifications[idx]
 
-    def _open_selected(self):
-        item = self._current_item()
-        if item is not None:
-            self.on_open_aim(item["aim_id"])
+    def _open_item(self, item):
+        if not item or self.on_open_aim is None:
+            return
+        aim_id = item.get("aim_id")
+        if aim_id is not None:
+            self.on_open_aim(aim_id)
             self.accept()
+
+    def _open_selected(self):
+        self._open_item(self._current_item())
 
     def _open_double_clicked(self, row):
         if row is None:
             return
         idx = row.data(101)
         if idx is not None and 0 <= idx < len(self.notifications):
-            self.on_open_aim(self.notifications[idx]["aim_id"])
-            self.accept()
+            self._open_item(self.notifications[idx])
 
     def _postpone_selected(self):
         item = self._current_item()
@@ -150,6 +159,13 @@ class NotificationsDialog(QDialog):
         if dlg.exec() == QDialog.Accepted:
             self.on_postpone(item, dlg.selected_datetime())
             self.accept()
+
+    def _mark_done_selected(self):
+        item = self._current_item()
+        if item is None or self.on_mark_done is None:
+            return
+        self.on_mark_done(item)
+        self.accept()
 
     def _clear_selected(self):
         if self.on_clear_history is not None:
@@ -210,10 +226,6 @@ class ReminderManager(QObject):
         trig_key = trig.strftime("%Y-%m-%d %H:%M") if isinstance(trig, datetime) else str(trig)
         return (item.get("task_id"), trig_key)
 
-    def sync_and_refresh(self):
-        self._sync_history_with_db_tasks()
-        self.check_reminders(notify=True)
-
     def _sync_history_with_db_tasks(self):
         if not hasattr(self.db, "get_task"):
             return
@@ -225,7 +237,11 @@ class ReminderManager(QObject):
 
         def _get_task_triggers(task_id):
             if task_id not in valid_triggers_by_task:
-                rows = self.db.get_task_reminders(task_id) or [] if hasattr(self.db, "get_task_reminders") else []
+                rows = (
+                    self.db.get_task_reminders(task_id) or []
+                    if hasattr(self.db, "get_task_reminders")
+                    else []
+                )
                 trig_set = set()
                 for _, _, _, r_trig, _ in rows:
                     if not r_trig:
@@ -263,7 +279,14 @@ class ReminderManager(QObject):
                     continue
 
             dedup_key = self._entry_key(entry)
-            alive_history[dedup_key] = entry
+            existing = alive_history.get(dedup_key)
+            if existing is None:
+                alive_history[dedup_key] = entry
+            else:
+                merged = dict(existing)
+                merged["already_sent"] = bool(existing.get("already_sent") or entry.get("already_sent"))
+                merged["overdue"] = bool(existing.get("overdue") or entry.get("overdue"))
+                alive_history[dedup_key] = merged
 
         alive_dismissed = set()
         for key in self.dismissed_keys:
@@ -284,13 +307,13 @@ class ReminderManager(QObject):
 
     def check_reminders(self, now=None, notify: bool = True):
         real_now = datetime.now()
-        drift = abs((real_now - self._last_wall_clock).total_seconds())
-        if drift > max(self.timer.interval() / 1000.0 * 3.0, 60.0):
-            self._last_wall_clock = real_now
-        else:
-            self._last_wall_clock = real_now
+        self._last_wall_clock = real_now
 
-        check_now = now if now is not None else (self._time_override if self._time_override is not None else real_now)
+        check_now = (
+            now
+            if now is not None
+            else (self._time_override if self._time_override is not None else real_now)
+        )
 
         self._sync_history_with_db_tasks()
 
@@ -310,8 +333,12 @@ class ReminderManager(QObject):
             if key in self.dismissed_keys:
                 continue
 
-            if key not in self.history:
+            prev = self.history.get(key)
+            if prev is None:
                 self.history[key] = entry
+            else:
+                prev["already_sent"] = bool(prev.get("already_sent") or entry.get("already_sent"))
+                prev["overdue"] = bool(prev.get("overdue") or entry.get("overdue"))
 
             if not entry.get("already_sent"):
                 new_items.append(entry)
@@ -331,10 +358,15 @@ class ReminderManager(QObject):
         if self.tray.isSystemTrayAvailable():
             if len(new_items) == 1:
                 t = new_items[0]
-                body = f"{t['name']} ({t.get('rule_label', 'по умолчанию')}) — до {t['deadline'].strftime('%d.%m.%Y %H:%M')}"
+                body = (
+                    f"{t['name']} ({t.get('rule_label', 'по умолчанию')}) — "
+                    f"до {t['deadline'].strftime('%d.%m.%Y %H:%M')}"
+                )
             else:
                 body = f"Новых напоминаний: {len(new_items)}"
-            self.tray.showMessage("Напоминание о задаче", body, QSystemTrayIcon.Information, 6000)
+            self.tray.showMessage(
+                "Напоминание о задаче", body, QSystemTrayIcon.Information, 6000
+            )
 
     def _postpone_reminder(self, item, new_dt: datetime):
         key = self._entry_key(item)
