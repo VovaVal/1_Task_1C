@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from PyQt5.QtCore import QObject, QTimer, pyqtSignal, Qt, QDateTime
 from PyQt5.QtWidgets import (
     QApplication, QDateTimeEdit, QDialog, QHBoxLayout, QLabel, QListWidget,
-    QListWidgetItem, QPushButton, QSystemTrayIcon, QVBoxLayout
+    QListWidgetItem, QPushButton, QSystemTrayIcon, QVBoxLayout, QMenu
 )
 
 try:
@@ -185,6 +185,8 @@ class ReminderManager(QObject):
         if icon.isNull():
             icon = self.window.style().standardIcon(self.window.style().SP_MessageBoxInformation)
         self.tray = QSystemTrayIcon(icon, self.window)
+        self.tray.setContextMenu(QMenu(self.window))
+        self.tray.activated.connect(self._on_tray_activated)
         self.tray.setToolTip("PlannerCodeOfFuture")
         self.tray.show()
         self.tray.messageClicked.connect(self.open_notifications_dialog)
@@ -210,6 +212,15 @@ class ReminderManager(QObject):
     def sync_and_refresh(self):
         self._sync_history_with_db_tasks()
         self.check_reminders(notify=False)
+
+    def _on_tray_activated(self, reason):
+        if reason == QSystemTrayIcon.Trigger:
+            if self.window.isVisible():
+                self.window.hide()
+            else:
+                self.window.showNormal()
+                self.window.activateWindow()
+                self.window.raise_()
 
     @staticmethod
     def _entry_key(item):

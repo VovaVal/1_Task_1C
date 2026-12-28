@@ -1,4 +1,5 @@
-from PyQt5.QtWidgets import QMainWindow, QPushButton
+from PyQt5.QtGui import QIcon
+from PyQt5.QtWidgets import QMainWindow, QPushButton, QAction
 from PyQt5.QtCore import Qt
 from pathlib import Path
 
@@ -49,8 +50,56 @@ class Initializer:
 
         self.ui.tabWidget.setCurrentIndex(0)  # переключить на главную вкладку
 
+        icon_path = Path(__file__).parent.parent / 'assets' / 'icon.ico'
+        if icon_path.exists():
+            self.window.setWindowIcon(QIcon(str(icon_path)))
+
+        self._allow_quit = False
+        self.window.closeEvent = self._on_window_close
+
+        tray_menu = self.reminders.tray.contextMenu()
+        if tray_menu is not None:
+            act_show = QAction("Открыть", self.window)
+            act_show.triggered.connect(self._show_window)
+            act_notif = QAction("Уведомления", self.window)
+            act_notif.triggered.connect(self.reminders.open_notifications_dialog)
+            act_quit = QAction("Выход", self.window)
+            act_quit.triggered.connect(self._quit_app)
+
+            tray_menu.insertSeparator(tray_menu.actions()[0]) if tray_menu.actions() else None
+            tray_menu.addAction(act_show)
+            tray_menu.addAction(act_notif)
+            tray_menu.addSeparator()
+            tray_menu.addAction(act_quit)
+
     def _switch_to_aims_tab(self, aim_id):
         self.ui.tabWidget.setCurrentWidget(self.ui.aims_tab)
 
     def _update_notifications_btn(self, count: int):
         self.btn_notifications.setText(f"🔔 Уведомления ({count})" if count > 0 else "🔔 Уведомления")
+
+    def _show_window(self):
+        self.window.showNormal()
+        self.window.activateWindow()
+        self.window.raise_()
+
+    def _on_window_close(self, event):
+        if self._allow_quit:
+            event.accept()
+            return
+        event.ignore()
+        self.window.hide()
+        if self.reminders.tray.isSystemTrayAvailable():
+            self.reminders.tray.showMessage(
+                "PlannerCodeOfFuture",
+                "Приложение свёрнуто в трей и продолжает проверять напоминания.",
+                self.reminders.tray.Information,
+                3000,
+            )
+
+    def _quit_app(self):
+        self._allow_quit = True
+        self.reminders.tray.hide()
+        self.window.close()
+        from PyQt5.QtWidgets import QApplication
+        QApplication.quit()

@@ -679,6 +679,7 @@ def get_app_data_dir():
 def get_resource_path(relative_path):
     if hasattr(sys, "_MEIPASS"):
         return Path(sys._MEIPASS) / relative_path
+
     return Path(__file__).parent / relative_path
 
 
