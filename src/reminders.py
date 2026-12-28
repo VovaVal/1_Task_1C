@@ -174,6 +174,9 @@ class ReminderManager(QObject):
 
         self.history = {}
         self.dismissed_keys = set()
+        if hasattr(self.db, "get_dismissed_reminder_keys"):
+            self.dismissed_keys = set(self.db.get_dismissed_reminder_keys())
+
         self.unread_count = 0
         self._last_wall_clock = datetime.now()
         self._time_override = None
@@ -360,6 +363,8 @@ class ReminderManager(QObject):
         key = self._entry_key(item)
         self.history.pop(key, None)
         self.dismissed_keys.discard(key)
+        if hasattr(self.db, "remove_dismissed_reminder"):
+            self.db.remove_dismissed_reminder(key[0], key[1])
 
         if item.get("reminder_id") is not None and hasattr(self.db, "postpone_task_reminder"):
             self.db.postpone_task_reminder(item["reminder_id"], new_dt)
@@ -380,7 +385,11 @@ class ReminderManager(QObject):
         self.check_reminders(notify=False)
 
     def _clear_history(self):
-        self.dismissed_keys.update(self.history.keys())
+        keys = set(self.history.keys())
+        self.dismissed_keys.update(keys)
+        if hasattr(self.db, "add_dismissed_reminders"):
+            self.db.add_dismissed_reminders(keys)
+
         self.history.clear()
         self.unread_count = 0
         self.unread_changed.emit(0)

@@ -75,6 +75,13 @@ CREATE TABLE IF NOT EXISTS settings (
     value TEXT
 );
 
+CREATE TABLE IF NOT EXISTS dismissed_reminders (
+    task_id       INTEGER NOT NULL,
+    trigger_key   TEXT    NOT NULL,
+    dismissed_at  TEXT,
+    PRIMARY KEY (task_id, trigger_key)
+);
+
 INSERT OR IGNORE INTO settings (key, value) VALUES ('default_reminder_hours', '24');
 INSERT OR IGNORE INTO settings (key, value) VALUES ('soon_days', '7');
 INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
@@ -518,10 +525,12 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
     def seed_test_data(self):
         with self.connect() as conn:
             cur = conn.cursor()
+
             if cur.execute("SELECT COUNT(*) FROM aim").fetchone()[0] > 0:
                 return
 
             now = datetime.now().replace(second=0, microsecond=0)
+            fmt = "%d.%m.%Y %H:%M"
             fmt = self.DATETIME_FMT
 
             def add_aim_with_tasks(name, description, phrase, aim_deadline, status, tasks):
@@ -531,6 +540,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
                     (name, description, phrase, aim_deadline.strftime(fmt), status),
                 )
                 aim_id = cur.lastrowid
+
                 for t_name, t_desc, t_deadline, is_done in tasks:
                     cur.execute(
                         """INSERT INTO task (aim_id, name, description, date_to, is_done)
@@ -551,6 +561,104 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
                     ("Пройти пробный тест", "Проверка времени и темпа.", now + timedelta(days=25), 1),
                     ("Исправить ошибки", "Разбор слабых тем.", now + timedelta(days=29), 1),
                 ],
+            )
+
+            add_aim_with_tasks(
+                name="Прочитать шесть книг за 6 месяцев",
+                description="Регулярное чтение художественной и научно-популярной литературы.",
+                phrase="Каждая книга — новый взгляд.",
+                aim_deadline=now + timedelta(days=180),
+                status="Активна",
+                tasks=[
+                    ("Составить список из шести книг", "Отобрать книги на полгода.", now + timedelta(days=10), 1),
+                    ("Прочитать первую книгу из списка", "Вести краткие заметки.", now + timedelta(days=35), 0),
+                    ("Прочитать вторую книгу из списка", "Обсудить ключевые идеи.", now + timedelta(days=65), 0),
+                    ("Прочитать третью книгу из списка", "Сделать конспект.", now + timedelta(days=95), 0),
+                    (
+                    "Прочитать четвёртую книгу из списка", "Продолжить чтение по плану.", now + timedelta(days=125), 0),
+                    ("Прочитать пятую книгу из списка", "Завершить предпоследнюю книгу.", now + timedelta(days=155), 0),
+                ],
+            )
+
+            add_aim_with_tasks(
+                name="Подготовиться к забегу на 10 километров",
+                description="Постепенная подготовка выносливости без перегрузок.",
+                phrase="Дисциплина сильнее усталости.",
+                aim_deadline=now + timedelta(days=90),
+                status="Активна",
+                tasks=[
+                    ("Пройти медицинский осмотр", "Убедиться в отсутствии противопоказаний.", now + timedelta(days=5),
+                     1),
+                    ("Подобрать удобную спортивную обувь", "Беговые кроссовки под стопу.", now + timedelta(days=10), 1),
+                    ("Составить тренировочный план", "График на 12 недель.", now + timedelta(days=15), 1),
+                    ("Пробежать 2 километра без остановки", "Базовый темп.", now + timedelta(days=25), 1),
+                    ("Увеличить дистанцию до 5 километров", "Контроль пульса.", now + timedelta(days=40), 0),
+                    ("Добавить силовые тренировки два раза в неделю", "Укрепление корпуса и ног.",
+                     now + timedelta(days=55), 0),
+                    ("Провести пробный забег на 8 километров", "Проверка экипировки и питания.",
+                     now + timedelta(days=72), 0),
+                    ("Пробежать дистанцию 10 километров", "Целевой забег.", now + timedelta(days=88), 0),
+                ],
+            )
+
+            add_aim_with_tasks(
+                name="Создать мобильное приложение",
+                description="Разработка и запуск MVP мобильного приложения.",
+                phrase="От идеи до готового релиза.",
+                aim_deadline=now + timedelta(days=75),
+                status="Активна",
+                tasks=[
+                    ("Определить идею и целевую аудиторию приложения", "Сформировать ценностное предложение.",
+                     now + timedelta(days=7), 1),
+                    ("Составить список основных функций", "Приоритизация MVP.", now + timedelta(days=14), 1),
+                    ("Создать прототип экранов", "Навигация и пользовательские сценарии.", now + timedelta(days=24), 1),
+                    ("Изучить основы разработки мобильных приложений", "Выбранный стек и инструменты.",
+                     now + timedelta(days=35), 1),
+                    ("Реализовать экран авторизации", "Вход и валидация данных.", now + timedelta(days=46), 1),
+                    ("Добавить главный экран и навигацию", "Связь основных разделов.", now + timedelta(days=58), 1),
+                    ("Провести тестирование приложения", "Исправление найденных багов.", now + timedelta(days=68), 1),
+                    (
+                    "Подготовить финальную презентацию проекта", "Демонстрация и выводы.", now + timedelta(days=74), 0),
+                ],
+            )
+
+            add_aim_with_tasks(
+                name="Выучить английский язык до уровня B1",
+                description="Цель временно отложена в пользу других приоритетов.",
+                phrase="Вернусь к этому плану позже.",
+                aim_deadline=now + timedelta(days=150),
+                status="Отменена",
+                tasks=[
+                    ("Пройти входной тест и определить текущий уровень", "Фиксация стартовой точки.",
+                     now + timedelta(days=7), 1),
+                    ("Составить план обучения", "Расписание занятий.", now + timedelta(days=14), 0),
+                ],
+            )
+
+            conn.commit()
+
+    def add_dismissed_reminders(self, keys):
+        if not keys:
+            return
+        now_str = datetime.now().strftime(self.DATETIME_FMT)
+        with self.connect() as conn:
+            conn.executemany(
+                """INSERT OR IGNORE INTO dismissed_reminders (task_id, trigger_key, dismissed_at)
+                   VALUES (?, ?, ?)""",
+                [(int(task_id), str(trig_key), now_str) for task_id, trig_key in keys],
+            )
+            conn.commit()
+
+    def get_dismissed_reminder_keys(self):
+        with self.connect() as conn:
+            rows = conn.execute("SELECT task_id, trigger_key FROM dismissed_reminders").fetchall()
+        return {(int(task_id), str(trig_key)) for task_id, trig_key in rows}
+
+    def remove_dismissed_reminder(self, task_id: int, trigger_key: str):
+        with self.connect() as conn:
+            conn.execute(
+                "DELETE FROM dismissed_reminders WHERE task_id = ? AND trigger_key = ?",
+                (int(task_id), str(trigger_key)),
             )
             conn.commit()
 
