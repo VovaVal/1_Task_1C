@@ -105,10 +105,6 @@ class NotificationsDialog(QDialog):
         btn_postpone.setEnabled(bool(self.notifications) and self.on_postpone is not None)
         btn_postpone.clicked.connect(self._postpone_selected)
 
-        btn_done = QPushButton("Выполнено")
-        btn_done.setEnabled(bool(self.notifications) and self.on_mark_done is not None)
-        btn_done.clicked.connect(self._mark_done_selected)
-
         btn_clear = QPushButton("Очистить")
         btn_clear.setEnabled(bool(self.notifications) and self.on_clear_history is not None)
         btn_clear.clicked.connect(self._clear_selected)
@@ -118,7 +114,6 @@ class NotificationsDialog(QDialog):
 
         btns.addWidget(btn_open)
         btns.addWidget(btn_postpone)
-        btns.addWidget(btn_done)
         btns.addWidget(btn_clear)
         btns.addStretch()
         btns.addWidget(btn_close)
@@ -159,13 +154,6 @@ class NotificationsDialog(QDialog):
         if dlg.exec() == QDialog.Accepted:
             self.on_postpone(item, dlg.selected_datetime())
             self.accept()
-
-    def _mark_done_selected(self):
-        item = self._current_item()
-        if item is None or self.on_mark_done is None:
-            return
-        self.on_mark_done(item)
-        self.accept()
 
     def _clear_selected(self):
         if self.on_clear_history is not None:
