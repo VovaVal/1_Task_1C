@@ -1,21 +1,37 @@
-from pathlib import Path
-
-from PyQt5.QtWidgets import QApplication
-from PyQt5.QtGui import QIcon
 import sys
+from PyQt5.QtWidgets import QApplication
 
 from src.initializer import Initializer
 
+if sys.platform == "win32":
+    import winreg
 
-if __name__ == '__main__':
+
+def ensure_autostart(app_name: str = "PlannerCodeOfFuture"):
+    if sys.platform != "win32" or not getattr(sys, "frozen", False):
+        return
+    exe_cmd = f'"{sys.executable}" --minimized'
+    try:
+        with winreg.OpenKey(
+            winreg.HKEY_CURRENT_USER,
+            r"Software\Microsoft\Windows\CurrentVersion\Run",
+            0,
+            winreg.KEY_SET_VALUE,
+        ) as key:
+            winreg.SetValueEx(key, app_name, 0, winreg.REG_SZ, exe_cmd)
+    except OSError:
+        pass
+
+
+if __name__ == "__main__":
     app = QApplication(sys.argv)
     app.setQuitOnLastWindowClosed(False)
 
-    icon_path = Path(__file__).parent / 'assets' / 'icon.ico'
-    if icon_path.exists():
-        app.setWindowIcon(QIcon(str(icon_path)))
+    ensure_autostart()
 
+    minimized = "--minimized" in sys.argv
     initializer = Initializer()
-    initializer.window.show()
+    if not minimized:
+        initializer.window.show()
 
     sys.exit(app.exec())
