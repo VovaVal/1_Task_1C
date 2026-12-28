@@ -80,6 +80,7 @@ CREATE TABLE IF NOT EXISTS dismissed_reminders (
     trigger_key   TEXT    NOT NULL,
     dismissed_at  TEXT,
     PRIMARY KEY (task_id, trigger_key)
+    FOREIGN KEY (task_id) REFERENCES task(id) ON DELETE CASCADE
 );
 
 INSERT OR IGNORE INTO settings (key, value) VALUES ('default_reminder_hours', '24');

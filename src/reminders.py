@@ -410,6 +410,12 @@ class ReminderManager(QObject):
     def _open_aim(self, aim_id):
         if hasattr(self.ui, "tabWidget") and hasattr(self.ui, "aims_tab"):
             self.ui.tabWidget.setCurrentWidget(self.ui.aims_tab)
+
+        if self.window is not None:
+            self.window.showNormal()
+            self.window.activateWindow()
+            self.window.raise_()
+
         self.aims_tab.open_aim_by_id(aim_id)
 
     def open_notifications_dialog(self):
@@ -428,6 +434,6 @@ class ReminderManager(QObject):
             on_postpone=self._postpone_reminder,
             on_mark_done=self._mark_task_done,
             on_clear_history=self._clear_history,
-            parent=self.window,
+            parent=self.window if self.window.isVisible() else None,
         )
         dlg.exec()
