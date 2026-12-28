@@ -213,7 +213,6 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             conn.commit()
 
     def postpone_task_reminder(self, reminder_id: int, new_trigger_dt: datetime):
-        """Переносит конкретное напоминание на новое время и сбрасывает sent_at."""
         with self.connect() as conn:
             cur = conn.cursor()
             cur.execute(
@@ -228,7 +227,6 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
             conn.commit()
 
     def get_due_reminders(self, now_dt: datetime = None):
-        """Возвращает сработавшие напоминания по невыполненным задачам."""
         now_dt = (now_dt or datetime.now()).replace(second=0, microsecond=0)
         default_horizon = now_dt + timedelta(hours=self.get_settings_reminder_hours())
         sent_default_task_ids = self.get_sent_reminder_task_ids()
@@ -298,7 +296,6 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('user_name', '');'''
         return result
 
     def get_recent_triggered_reminders(self, now_dt: datetime = None, hours: int = 24):
-        """Лента недавних сработавших кастомных напоминаний по невыполненным задачам."""
         now_dt = now_dt or datetime.now()
         cutoff = now_dt - timedelta(hours=hours)
 

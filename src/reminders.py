@@ -190,7 +190,6 @@ class ReminderManager(QObject):
         QTimer.singleShot(1500, self.check_reminders)
 
     def set_time_override(self, dt):
-        """Для симуляции времени на время теста; вызовите clear_time_override() для возврата."""
         self._time_override = dt
         self.check_reminders(dt, notify=True)
 
@@ -199,11 +198,9 @@ class ReminderManager(QObject):
         self.check_reminders(notify=False)
 
     def check_at(self, dt: datetime):
-        """Разовая проверка на конкретное время без залипания _time_override."""
         self.check_reminders(now=dt, notify=True)
 
     def sync_and_refresh(self):
-        """Синхронизация ленты после изменений целей/задач без ложного спама."""
         self._sync_history_with_db_tasks()
         self.check_reminders(notify=False)
 
@@ -214,12 +211,10 @@ class ReminderManager(QObject):
         return (item.get("task_id"), trig_key)
 
     def sync_and_refresh(self):
-        """Синхронизация ленты после изменений целей/задач без потери новых срабатываний."""
         self._sync_history_with_db_tasks()
         self.check_reminders(notify=True)
 
     def _sync_history_with_db_tasks(self):
-        """Убирает выполненные/отменённые задачи и устаревшие trigger_at, которых больше нет в БД."""
         if not hasattr(self.db, "get_task"):
             return
 
