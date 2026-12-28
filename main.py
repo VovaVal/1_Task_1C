@@ -3,6 +3,7 @@ from PyQt5.QtWidgets import QApplication
 
 from src.initializer import Initializer
 
+
 if sys.platform == "win32":
     import winreg
 

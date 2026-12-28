@@ -7,8 +7,10 @@ from PyQt5.QtWidgets import (
     QListWidgetItem, QPushButton, QSystemTrayIcon, QVBoxLayout, QMenu
 )
 
+
 try:
     import winsound
+
 except ImportError:
     winsound = None
 
